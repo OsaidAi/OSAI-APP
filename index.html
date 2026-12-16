@@ -155,7 +155,7 @@ try{var l=document.createElement('link');l.rel='apple-touch-icon';l.setAttribute
   <textarea id="backup" dir="ltr" rows="5" placeholder="لاستعادة نسخة: الصق نصها هنا أو اختر الملف" aria-label="نص النسخة الاحتياطية" style="margin-top:8px"></textarea>
   <div class="row" style="margin-top:8px"><input type="file" id="file" accept=".json,application/json" aria-label="ملف النسخة"><button type="button" id="import">استورد</button></div>
   <h2>في هذه النسخة</h2>
-  <p class="note">لا توجد تنبيهات أو منبهات بعد: الموعد يظهر في الصفحة ولا يرنّ. المصاريف والقرآن والتعلّم لم تُبنَ بعد.</p>
+  <p class="note"><b>OSAI 0.5</b> · لا توجد تنبيهات أو منبهات بعد: الموعد يظهر في الصفحة ولا يرنّ. القرآن والتعلّم لم يُبنَيا بعد. الإملاء الصوتي في الصفحة الرئيسية.</p>
 </section>
 <button type="button" class="fab" id="fab" aria-label="إضافة">+</button>
 <nav id="tabs" role="tablist" aria-label="الأقسام"></nav>
@@ -1026,5 +1026,6 @@ try{var l=document.createElement('link');l.rel='apple-touch-icon';l.setAttribute
   }).catch(function () {});
 })();
 </script>
+<script>try{if('serviceWorker' in navigator&&location.protocol!=='file:')addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){});});}catch(e){}</script>
 </body>
 </html>
