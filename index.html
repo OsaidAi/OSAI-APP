@@ -490,8 +490,8 @@ try{var l=document.createElement('link');l.rel='apple-touch-icon';l.setAttribute
   /* ---------- قارئ الأوامر العربية (بدون API): يعمل فقط عند وجود كلمة نوع صريحة ---------- */
   function A(w) { return w.replace(/ا/g, '[اأإآ]').replace(/ه/g, '[هة]').replace(/ي/g, '[يى]'); }
   var CMD_KINDS = [
-    ['task', ['ذكرني', 'مهمة', 'مهام']], ['event', ['موعد', 'اجتماع']], ['expense', ['مصروف', 'صرفت', 'دفعت']],
-    ['income', ['دخل', 'استلمت', 'راتب']], ['bill', ['التزام', 'فاتورة']], ['goal', ['هدف']], ['project', ['مشروع']], ['inbox', ['فكرة', 'ملاحظة', 'وارد']]
+    ['task', ['ذكرني', 'مهمة', 'مهام']], ['event', ['موعد', 'اجتماع']], ['expense', ['مصروف', 'صرفت', 'دفعت', 'اشتريت']],
+    ['income', ['دخل', 'استلمت', 'حصلت', 'راتب']], ['bill', ['التزام', 'فاتورة']], ['goal', ['هدف']], ['project', ['مشروع']], ['inbox', ['فكرة', 'ملاحظة', 'وارد']]
   ];
   var WEEKDAYS = [['الاحد', 0], ['الاثنين', 1], ['الثلاثاء', 2], ['الاربعاء', 3], ['الخميس', 4], ['الجمعة', 5], ['السبت', 6]];
   var CAT_WORDS = { 'طعام': ['قهوه', 'اكل', 'غداء', 'عشاء', 'فطور', 'مطعم', 'بقاله', 'سوبرماركت'], 'مواصلات': ['بنزين', 'تاكسي', 'اوبر', 'كريم', 'مواصلات', 'باص'],
@@ -514,7 +514,15 @@ try{var l=document.createElement('link');l.rel='apple-touch-icon';l.setAttribute
         if (m) { kind = CMD_KINDS[i][0]; kw = CMD_KINDS[i][1][j]; rest = rest.slice(m[0].length).replace(/^[\s:،,]+/, ''); if (kind === 'task' && CMD_KINDS[i][1][j] === 'ذكرني') rest = rest.replace(new RegExp('^(?:' + A('ان') + '|ب)\\s*'), ''); break; }
       }
     }
-    if (!kind) return null;
+    var inferred = false;
+    if (!kind) {
+      /* نية صريحة بالصياغة: لازم / ابغى / محتاج ... = مهمة */
+      var im = new RegExp('^(?:' + ['لازم', 'يجب', 'ضروري', 'ابغى', 'ابغي', 'ابي', 'محتاج', 'لا تنسى', 'ما انسى'].map(A).join('|') + ')\\s+(?=\\S)').exec(rest);
+      var EV = ['اجتماع', 'موعد', 'مقابله', 'حجز', 'زياره', 'رحله', 'سفر', 'مناسبه', 'عزيمه', 'حفله', 'محاضره', 'امتحان', 'اختبار', 'مباراه', 'مقابلة'];
+      if (im) { kind = 'task'; inferred = true; rest = rest.slice(im[0].length).replace(new RegExp('^(?:' + A('ان') + ')\\s+'), ''); }
+      else if (EV.some(function (w) { return new RegExp('(?:^|\\s)' + A(w) + '(?=\\s|$)').test(rest); })) { kind = 'event'; inferred = true; }
+      else return null;
+    }
     if (['اجتماع', 'فاتورة', 'راتب'].indexOf(kw) !== -1) rest = (kw + ' ' + rest).trim();
     var date = '', time = '', amount = null, out = rest, t0 = today;
     /* التاريخ */
@@ -567,10 +575,12 @@ try{var l=document.createElement('link');l.rel='apple-touch-icon';l.setAttribute
       if (am) { amount = parseAmount(am[1]); if (amount) out = out.replace(am[0], ' '); }
       out = out.replace(new RegExp('(?:^|\\s)(?:' + A('ريال') + '|ر\\.?\\s?س|SAR|' + A('دولار') + '|' + A('جنيه') + ')(?=\\s|$)', 'g'), ' ');
     }
+    out = out.replace(/(?:^|\s)ب[ـ]?(?=\s|$)/g, ' ');
     var title = out.replace(/\s+/g, ' ').replace(/^[\s:،,\-]+|[\s:،,\-]+$/g, '').replace(/^(?:في|على|ب)\s+(?=\S)/, '').trim();
     var res = { kind: kind, title: title };
-    if (kind === 'event' && !date) return { kind: 'inbox', title: String(text).trim() };
-    if (money && !amount) return { kind: 'inbox', title: String(text).trim() };
+    if (kind === 'event' && !date) return inferred ? null : { kind: 'inbox', title: String(text).trim() };
+    if (money && !amount) return inferred ? null : { kind: 'inbox', title: String(text).trim() };
+    if (kind === 'task' && inferred && !title) return null;
     if (!title && kind === 'event') { title = kw; res.title = title; }
     if (!title) { if (money) title = { expense: 'مصروف', income: 'دخل', bill: 'التزام' }[kind]; else return { kind: 'inbox', title: String(text).trim() }; res.title = title; }
     if (date && (kind === 'task' || kind === 'event' || money)) res.date = date;
