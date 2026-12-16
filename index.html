@@ -118,6 +118,21 @@ progress::-moz-progress-bar{background:var(--accent);border-radius:3px}
 .sheet:not([hidden]){animation:up .22s ease-out}
 .scrim:not([hidden]){animation:fade .2s}
 @media (prefers-reduced-motion:reduce){.mic[aria-pressed="true"] svg,.sheet,.scrim{animation:none!important}}
+.sumline{margin:6px 0 2px;color:var(--fg);font-size:15px}
+#homeCfg li{padding:6px 0}
+#homeCfg button{min-height:36px;padding:2px 12px}
+#homeCfg input[type=checkbox]{width:22px;height:22px;accent-color:var(--accent)}
+/* شاشة اللابتوب: قائمة جانبية يمينًا ومساحة أوسع */
+@media (min-width:900px){
+  body{padding-right:230px}
+  .wrap{max-width:860px;padding-block:28px 140px}
+  #tabs{left:auto;right:0;top:0;bottom:0;transform:none;width:230px;flex-direction:column;justify-content:flex-start;gap:4px;border-top:0;border-left:1px solid var(--line);padding:24px 12px}
+  #tabs button{flex:none;text-align:start;padding:12px 16px;font-size:15px;min-height:48px}
+  .composer{left:calc(50% - 115px);bottom:24px;width:min(760px,calc(100% - 290px))}
+  .sheet{left:calc(50% - 115px);width:min(720px,calc(100% - 290px))}
+  #toast{right:230px;bottom:100px}
+  #toast.top{right:230px}
+}
 </style>
 </head>
 <body>
@@ -159,12 +174,16 @@ try{var l=document.createElement('link');l.rel='apple-touch-icon';l.setAttribute
     <select id="hijriShift"><option value="-2">−2</option><option value="-1">−1</option><option value="0" selected>0</option><option value="1">+1</option><option value="2">+2</option></select></label></div>
   <h2>العملة</h2>
   <div class="row"><input type="text" id="cur" dir="auto" aria-label="رمز العملة" style="width:110px"></div>
+  <h2>ما يظهر في الرئيسية</h2>
+  <div id="homeCfg"></div>
+  <h2>سلوك المساعد</h2>
+  <p class="note">المعتمد: المبادرة Balanced، الذاكرة Approval (بموافقتك)، تصحيح الأخطاء Confirm (بتأكيدك). الأوامر الصريحة تُنفَّذ مع زر تراجع، وغير الصريحة تذهب للوارد.</p>
   <h2>النسخ الاحتياطي</h2>
   <div class="row"><button type="button" id="export">صدّر نسخة</button><button type="button" id="exportCsv">صدّر المعاملات (CSV)</button><button type="button" id="copy" hidden>انسخ النص</button></div>
   <textarea id="backup" dir="ltr" rows="5" placeholder="لاستعادة نسخة: الصق نصها هنا أو اختر الملف" aria-label="نص النسخة الاحتياطية" style="margin-top:8px"></textarea>
   <div class="row" style="margin-top:8px"><input type="file" id="file" accept=".json,application/json" aria-label="ملف النسخة"><button type="button" id="import">استورد</button></div>
   <h2>في هذه النسخة</h2>
-  <p class="note"><b>OSAI 0.7</b> · لا توجد تنبيهات أو منبهات بعد: الموعد يظهر في الصفحة ولا يرنّ. القرآن والتعلّم لم يُبنَيا بعد. الإملاء الصوتي في الصفحة الرئيسية.</p>
+  <p class="note"><b>OSAI 0.8</b> · لا توجد تنبيهات أو منبهات بعد: الموعد يظهر في الصفحة ولا يرنّ. القرآن والتعلّم لم يُبنَيا بعد. الإملاء الصوتي في الصفحة الرئيسية.</p>
 </section>
 <form class="composer" id="composer" autocomplete="off">
   <input type="text" id="cmp" dir="auto" enterkeyhint="send" placeholder="اكتب أو تحدث…" aria-label="إدخال سريع">
@@ -464,7 +483,88 @@ try{var l=document.createElement('link');l.rel='apple-touch-icon';l.setAttribute
     return x && !x.deleted ? x.title : null;
   }
 
-  var api = { MONEY: MONEY, parseAmount: parseAmount, addMonths: addMonths, summary: summary, budgetStatus: budgetStatus,
+
+  /* ---------- قارئ الأوامر العربية (بدون API): يعمل فقط عند وجود كلمة نوع صريحة ---------- */
+  function A(w) { return w.replace(/ا/g, '[اأإآ]').replace(/ه/g, '[هة]').replace(/ي/g, '[يى]'); }
+  var CMD_KINDS = [
+    ['task', ['ذكرني', 'مهمة', 'مهام']], ['event', ['موعد', 'اجتماع']], ['expense', ['مصروف', 'صرفت', 'دفعت']],
+    ['income', ['دخل', 'استلمت', 'راتب']], ['bill', ['التزام', 'فاتورة']], ['goal', ['هدف']], ['project', ['مشروع']], ['inbox', ['فكرة', 'ملاحظة', 'وارد']]
+  ];
+  var WEEKDAYS = [['الاحد', 0], ['الاثنين', 1], ['الثلاثاء', 2], ['الاربعاء', 3], ['الخميس', 4], ['الجمعة', 5], ['السبت', 6]];
+  var CAT_WORDS = { 'طعام': ['قهوه', 'اكل', 'غداء', 'عشاء', 'فطور', 'مطعم', 'بقاله', 'سوبرماركت'], 'مواصلات': ['بنزين', 'تاكسي', 'اوبر', 'كريم', 'مواصلات', 'باص'],
+    'فواتير': ['فاتوره', 'كهرباء', 'انترنت', 'اشتراك', 'جوال'], 'تسوق': ['تسوق', 'ملابس'], 'صحة': ['دواء', 'صيدليه', 'دكتور', 'مستشفي'], 'ترفيه': ['سينما', 'لعبه', 'ترفيه'], 'تعليم': ['كتاب', 'دوره', 'تعليم'] };
+  function parseCommand(text, today) {
+    var s = normalize(text).length ? String(text).replace(/[٠-٩]/g, function (d) { return String(d.charCodeAt(0) - 0x0660); }).replace(/[۰-۹]/g, function (d) { return String(d.charCodeAt(0) - 0x06F0); }).replace(/[\u066B]/g, '.').replace(/\s+/g, ' ').trim() : '';
+    if (!s) return null;
+    var rest = s.replace(new RegExp('^' + A('اضف') + '(?:ي)?\\s+(?:لي\\s+)?'), ''), kind = null, m;
+    for (var i = 0; i < CMD_KINDS.length && !kind; i++) {
+      for (var j = 0; j < CMD_KINDS[i][1].length; j++) {
+        m = new RegExp('^' + A(CMD_KINDS[i][1][j]) + '(?=\\s|$|[:،,])').exec(rest);
+        if (m) { kind = CMD_KINDS[i][0]; rest = rest.slice(m[0].length).replace(/^[\s:،,]+/, ''); if (kind === 'task' && CMD_KINDS[i][1][j] === 'ذكرني') rest = rest.replace(new RegExp('^(?:' + A('ان') + '|ب)\\s*'), ''); break; }
+      }
+    }
+    if (!kind) return null;
+    var date = '', time = '', amount = null, out = rest, t0 = today;
+    /* التاريخ */
+    var dm = [
+      [new RegExp('(?:^|\\s)' + A('بعد') + '\\s+(?:' + A('بكره') + '|' + A('غدا') + '|' + A('غد') + ')(?=\\s|$)'), function () { return addDays(t0, 2); }],
+      [new RegExp('(?:^|\\s)(?:' + A('بكره') + '|' + A('غدا') + '|' + A('غدا') + '|' + A('غد') + ')(?=\\s|$)'), function () { return addDays(t0, 1); }],
+      [new RegExp('(?:^|\\s)(?:' + A('اليوم') + '|' + A('الليله') + ')(?=\\s|$)'), function () { return t0; }],
+      [/(?:^|\s)بعد\s+(\d{1,3})\s+(?:ايام|أيام|يوم)(?=\s|$)/, function (x) { return addDays(t0, +x[1]); }],
+      [/(?:^|\s)(\d{4}-\d{2}-\d{2})(?=\s|$)/, function (x) { return validDate(x[1]) ? x[1] : ''; }],
+      [/(?:^|\s)(\d{1,2})\/(\d{1,2})(?:\/(\d{4}))?(?=\s|$)/, function (x) {
+        var y = x[3] ? +x[3] : +t0.slice(0, 4), c = y + '-' + pad(+x[2]) + '-' + pad(+x[1]);
+        if (!validDate(c)) return '';
+        if (!x[3] && c < t0) c = (y + 1) + '-' + pad(+x[2]) + '-' + pad(+x[1]);
+        return validDate(c) ? c : '';
+      }]
+    ];
+    for (var d = 0; d < dm.length && !date; d++) { m = dm[d][0].exec(out); if (m) { var v = dm[d][1](m); if (v) { date = v; out = out.replace(m[0], ' '); } } }
+    if (!date) {
+      for (var w = 0; w < WEEKDAYS.length && !date; w++) {
+        m = new RegExp('(?:^|\\s)(?:' + A('يوم') + '\\s+)?' + A(WEEKDAYS[w][0]) + '(?:\\s+(?:' + A('القادم') + '|' + A('الجاي') + '))?(?=\\s|$)').exec(out);
+        if (m) {
+          var p = t0.split('-'), dow = new Date(+p[0], +p[1] - 1, +p[2], 12).getDay(), diff = (WEEKDAYS[w][1] - dow + 7) % 7 || 7;
+          date = addDays(t0, diff); out = out.replace(m[0], ' ');
+        }
+      }
+    }
+    /* الوقت: يُحفظ فقط إذا لم يكن ملتبسًا بين الصباح والمساء */
+    var PM = '(?:' + A('مساء') + '|' + A('مساءا') + '|' + A('عصرا') + '|' + A('العصر') + '|' + A('ليلا') + '|' + A('الليل') + '|' + A('المغرب') + '|م)', AM = '(?:' + A('صباحا') + '|' + A('الصبح') + '|' + A('الصباح') + '|' + A('فجرا') + '|' + A('الفجر') + '|ص)', NOON = '(?:' + A('ظهرا') + '|' + A('الظهر') + ')';
+    var tm = new RegExp('(?:^|\\s)(?:' + A('الساعه') + '\\s+)?(\\d{1,2})(?::(\\d{2}))?\\s*(' + PM + '|' + AM + '|' + NOON + ')?(?=\\s|$)').exec(out);
+    if (tm && (/:/.test(tm[0]) || tm[3] || /الساع/.test(tm[0].replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه')))) {
+      var h = +tm[1], mi = tm[2] ? +tm[2] : 0, hint = tm[3] || '', ok = mi < 60 && h <= 23;
+      if (ok) {
+        var kindHint = !hint ? '' : new RegExp('^' + PM + '$').test(hint) ? 'pm' : new RegExp('^' + AM + '$').test(hint) ? 'am' : 'noon';
+        if (kindHint === 'pm') { if (h < 12) h += 12; } else if (kindHint === 'am') { if (h === 12) h = 0; } else if (kindHint === 'noon') { if (h < 11) h += 12; }
+        else if (h >= 1 && h <= 12 && !(h === 0)) ok = h >= 13;
+        if (ok && h <= 23) { time = pad(h) + ':' + pad(mi); out = out.replace(tm[0], ' '); }
+      }
+    }
+    /* المبلغ */
+    var money = kind === 'expense' || kind === 'income' || kind === 'bill';
+    if (money) {
+      var am = /(?:^|\s)(\d[\d,]*(?:\.\d{1,2})?)(?=\s|$)/.exec(out);
+      if (am) { amount = parseAmount(am[1]); if (amount) out = out.replace(am[0], ' '); }
+      out = out.replace(new RegExp('(?:^|\\s)(?:' + A('ريال') + '|ر\\.?\\s?س|SAR|' + A('دولار') + '|' + A('جنيه') + ')(?=\\s|$)', 'g'), ' ');
+    }
+    var title = out.replace(/\s+/g, ' ').replace(/^[\s:،,\-]+|[\s:،,\-]+$/g, '').replace(/^(?:في|على|ب)\s+(?=\S)/, '').trim();
+    var res = { kind: kind, title: title };
+    if (kind === 'event' && !date) return { kind: 'inbox', title: String(text).trim() };
+    if (money && !amount) return { kind: 'inbox', title: String(text).trim() };
+    if (!title) { if (money) title = { expense: 'مصروف', income: 'دخل', bill: 'التزام' }[kind]; else return { kind: 'inbox', title: String(text).trim() }; res.title = title; }
+    if (date && (kind === 'task' || kind === 'event' || money)) res.date = date;
+    if (time && (kind === 'task' || kind === 'event') && date) res.time = time;
+    if (money) {
+      res.amount = amount;
+      var nt = normalize(title); res.category = '';
+      Object.keys(CAT_WORDS).forEach(function (c) { if (!res.category && CAT_WORDS[c].some(function (k) { return nt.indexOf(k) !== -1; })) res.category = c; });
+      if (kind === 'expense' || kind === 'income') { if (!res.date) res.date = today; }
+    }
+    return res;
+  }
+
+  var api = { parseCommand: parseCommand, MONEY: MONEY, parseAmount: parseAmount, addMonths: addMonths, summary: summary, budgetStatus: budgetStatus,
     upcomingBills: upcomingBills, payBill: payBill, toCsv: toCsv, progress: progress, parents: parents, titleOf: titleOf, STATUSES: STATUSES, normalize: normalize, matches: matches, ymd: ymd, addDays: addDays,
     validDate: validDate, validTime: validTime, makeItem: makeItem, convert: convert, apply: apply,
     invert: invert, trimLog: trimLog, live: live, byWhen: byWhen, dashboard: dashboard, plan: plan,
@@ -727,6 +827,30 @@ try{var l=document.createElement('link');l.rel='apple-touch-icon';l.setAttribute
         [document.createTextNode(t[1]), t[0] === 'more' && n ? el('span', { class: 'badge', text: String(n) }) : null]);
     }));
   }
+  var HOME_W = [['summary', 'ملخص اليوم'], ['tiles', 'البطاقات'], ['overdue', 'المتأخرة'], ['today', 'اليوم'], ['upcoming', 'خلال 7 أيام'], ['bills', 'الالتزامات القريبة'], ['goals', 'الأهداف'], ['open', 'مهام بلا تاريخ']];
+  function homeCfg() {
+    var c = {}; try { c = JSON.parse(lsGet('osai:home') || '{}') || {}; } catch (e) {}
+    var keys = HOME_W.map(function (w) { return w[0]; });
+    var order = (Array.isArray(c.order) ? c.order : []).filter(function (k) { return keys.indexOf(k) !== -1; });
+    keys.forEach(function (k) { if (order.indexOf(k) === -1) order.push(k); });
+    return { order: order, hidden: (Array.isArray(c.hidden) ? c.hidden : []).filter(function (k) { return keys.indexOf(k) !== -1; }) };
+  }
+  function homeSave(c) { lsSet('osai:home', JSON.stringify(c)); renderHomeCfg(); render(true); }
+  function renderHomeCfg() {
+    var c = homeCfg(), names = {}; HOME_W.forEach(function (w) { names[w[0]] = w[1]; });
+    $('homeCfg').replaceChildren(el('ul', {}, c.order.map(function (k, i) {
+      var cb = el('input', { type: 'checkbox', 'aria-label': 'إظهار ' + names[k], onchange: function () {
+        var n = homeCfg(); n.hidden = cb.checked ? n.hidden.filter(function (x) { return x !== k; }) : n.hidden.concat([k]); homeSave(n);
+      } });
+      cb.checked = c.hidden.indexOf(k) === -1;
+      var mv = function (dir) { return btn(dir < 0 ? '↑' : '↓', function () {
+        var n = homeCfg(), j = n.order.indexOf(k), t = j + dir; if (t < 0 || t >= n.order.length) return;
+        var x = n.order[j]; n.order[j] = n.order[t]; n.order[t] = x; homeSave(n);
+      }, 'small'); };
+      var b1 = mv(-1), b2 = mv(1); b1.setAttribute('aria-label', 'تحريك ' + names[k] + ' للأعلى'); b2.setAttribute('aria-label', 'تحريك ' + names[k] + ' للأسفل');
+      return el('li', { style: 'align-items:center;padding:6px 0;flex-wrap:nowrap' }, [cb, el('span', { text: names[k], style: 'flex:1' }), b1, b2]);
+    })));
+  }
   function render(force) {
     if (S.editing && !force && $('et')) return;
     renderTabs(); updateForm();
@@ -743,7 +867,25 @@ try{var l=document.createElement('link');l.rel='apple-touch-icon';l.setAttribute
     } else if (S.tab === 'today') {
       var d = O.dashboard(S.items, today());
       var tiles = [d.overdue.length ? stat('متأخرة', d.overdue.length, 'warn') : null, d.today.length ? stat('اليوم', d.today.length) : null, d.inbox ? stat('الوارد', d.inbox, '', function () { go('inbox'); }) : null].filter(Boolean);
-      out = [].concat(tiles.length ? [el('div', { class: 'stats' }, tiles)] : [], section('متأخرة', d.overdue, 'warn'), section('اليوم', d.today), section('خلال 7 أيام', d.upcoming), section('التزامات قريبة', d.bills), section('مهام بلا تاريخ', d.open));
+      var nextEv = d.today.concat(d.upcoming).filter(function (x) { return x.kind === 'event'; })[0];
+      var parts = [];
+      if (d.overdue.length) parts.push(d.overdue.length + ' متأخرة');
+      if (d.today.length) parts.push(d.today.length + ' في جدول اليوم');
+      if (d.inbox) parts.push(d.inbox + ' في الوارد');
+      var sumLine = parts.length || nextEv ? [el('p', { class: 'sumline', text: (parts.length ? parts.join('، ') + '. ' : '') + (nextEv ? 'أقرب موعد: ' + nextEv.title + ' ' + fmtDay(nextEv.date) + (nextEv.time ? ' ' + nextEv.time : '') + '.' : '') })] : [];
+      var openGoals = all.filter(function (g) { return g.kind === 'goal' && g.status !== 'done'; }).sort(O.byWhen).slice(0, 3);
+      var W = {
+        summary: function () { return sumLine; },
+        tiles: function () { return tiles.length ? [el('div', { class: 'stats' }, tiles)] : []; },
+        overdue: function () { return section('متأخرة', d.overdue, 'warn'); },
+        today: function () { return section('اليوم', d.today); },
+        upcoming: function () { return section('خلال 7 أيام', d.upcoming); },
+        bills: function () { return section('التزامات قريبة', d.bills); },
+        goals: function () { return section('الأهداف', openGoals); },
+        open: function () { return section('مهام بلا تاريخ', d.open); }
+      };
+      out = [];
+      homeCfg().order.forEach(function (k) { if (homeCfg().hidden.indexOf(k) === -1 && W[k]) out = out.concat(W[k]()); });
       if (!out.length) out.push(empty('لا شيء على جدولك. اكتب أو تحدث في الأسفل.'));
     } else if (S.tab === 'task') {
       var tasks = all.filter(function (x) { return x.kind === 'task'; }).sort(O.byWhen);
@@ -939,10 +1081,11 @@ try{var l=document.createElement('link');l.rel='apple-touch-icon';l.setAttribute
   function vui(on) { $('mic').setAttribute('aria-pressed', String(on)); $('cmp').placeholder = on ? 'أستمع…' : cmpHint(); }
   function quickSave() {
     var t = $('cmp').value.trim(); if (!t) return false;
-    var k = cmpKind();
+    var f = O.parseCommand(t, today()) || { kind: cmpKind(), title: t };
     try {
-      var ch = additions([{ kind: k, title: t }]);
-      if (commit('أُضيف إلى ' + KIND[k] + ': ' + ch[0].after.title, ch)) { $('cmp').value = ''; return true; }
+      var ch = additions([f]), it = ch[0].after;
+      var lab = 'أُضيف إلى ' + KIND[f.kind] + ': ' + it.title + (it.date ? ' · ' + fmtDay(it.date) : '') + (it.time ? ' ' + it.time : '') + (it.amount ? ' · ' + fmtNum(it.amount) + ' ' + cur() : '');
+      if (commit(lab, ch)) { $('cmp').value = ''; return true; }
     } catch (e) { toast(e.message); }
     return false;
   }
@@ -1077,7 +1220,7 @@ try{var l=document.createElement('link');l.rel='apple-touch-icon';l.setAttribute
     if (lsSet('osai:probe', '1')) $('storeNote').textContent = 'بياناتك محفوظة على هذا الجهاز فقط. خذ نسخة احتياطية من هنا بين فترة وأخرى.'; else note('هذا المتصفح لا يسمح بالحفظ: ستضيع البيانات عند إغلاق الصفحة.');
     render(true);
   }
-  header(); render(true);
+  header(); renderHomeCfg(); render(true);
   if (!window.claude || !window.claude.use) {
     if (FB && CFG) { try { FB.initializeApp(CFG); startCloud(); } catch (e) { useLocal(); } }
     else if (lsGet('osai:acct') === '1') { note('تعذّر تحميل المزامنة. تحقق من الاتصال وأعد فتح التطبيق.'); }
