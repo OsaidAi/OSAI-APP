@@ -101,6 +101,18 @@ progress::-moz-progress-bar{background:var(--accent);border-radius:3px}
 #toast div{pointer-events:auto;background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:8px 14px;display:flex;gap:12px;align-items:center;box-shadow:0 6px 24px #0006}
 #toast button{min-height:32px;padding:2px 12px}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+
+.voice{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.mic{display:inline-flex;gap:8px;align-items:center;min-height:40px;border-radius:20px;padding:6px 14px}
+.mic svg{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+.mic[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.mic[aria-pressed="true"] svg{animation:pulse 1.2s ease-in-out infinite}
+.vlang{min-height:40px;padding:6px 10px}
+.vstat{font-size:13px;color:var(--muted);min-width:0;flex:1 1 140px}
+@keyframes pulse{50%{opacity:.35}}
+@media (prefers-reduced-motion:reduce){.mic[aria-pressed="true"] svg{animation:none}}
+.capture{display:grid;gap:10px;border:1px solid var(--line);border-radius:14px;padding:12px;background:var(--panel)}
+.capture[hidden],#vbox[hidden]{display:none}
 </style>
 </head>
 <body>
@@ -120,6 +132,17 @@ try{var l=document.createElement('link');l.rel='apple-touch-icon';l.setAttribute
 </header>
 <p class="note" id="where" hidden></p>
 <input type="search" id="search" dir="auto" placeholder="ابحث في كل شيء" aria-label="بحث">
+<section class="capture" id="capture" hidden aria-label="تسجيل صوتي">
+  <div class="voice" data-for="vtext">
+    <button type="button" class="mic" aria-pressed="false" aria-label="تسجيل صوتي"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span class="micText">تسجيل صوتي</span></button>
+    <select class="vlang" aria-label="لغة الإملاء"><option value="ar-SA">العربية</option><option value="en-US">English</option></select>
+    <span class="vstat" aria-live="polite"></span>
+  </div>
+  <div id="vbox" hidden style="display:grid;gap:10px">
+    <textarea id="vtext" dir="auto" placeholder="سيظهر كلامك هنا. راجعه وصححه قبل الحفظ." aria-label="نص التسجيل"></textarea>
+    <div class="row"><button type="button" class="primary" id="vsave">احفظ في الوارد</button><button type="button" id="vdiscard">تجاهل</button></div>
+  </div>
+</section>
 <main id="view"><p class="empty">جارٍ التحميل…</p></main>
 <section id="settings" hidden>
   <h2>التقويم الهجري</h2>
@@ -695,6 +718,7 @@ try{var l=document.createElement('link');l.rel='apple-touch-icon';l.setAttribute
     $('settings').hidden = !(S.tab === 'settings' && !S.q);
     $('view').hidden = !$('settings').hidden;
     $('search').hidden = S.tab === 'more' || S.tab === 'settings';
+    $('capture').hidden = !(S.tab === 'today' && !S.q);
     if (!S.ready) return;
     var out = [], all = O.live(S.items);
     if (S.q) {
@@ -887,6 +911,63 @@ try{var l=document.createElement('link');l.rel='apple-touch-icon';l.setAttribute
   $('ask').addEventListener('click', ask);
   $('q').addEventListener('keydown', function (e) { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); ask(); } });
   $('stop').addEventListener('click', function () { if (ctl) ctl.abort(); });
+
+
+  /* ---------- الإملاء الصوتي (يعمل بضغطة المستخدم فقط) ---------- */
+  var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  var voice = { rec: null, wrap: null, ta: null, base: '', fin: '' };
+  function vset(wrap, on, msg) {
+    wrap.querySelector('.mic').setAttribute('aria-pressed', String(on));
+    wrap.querySelector('.micText').textContent = on ? 'إيقاف' : 'تسجيل صوتي';
+    wrap.querySelector('.vstat').textContent = msg || '';
+  }
+  function vstop() {
+    var r = voice.rec; voice.rec = null;
+    if (r) { try { r.stop(); } catch (e) {} }
+    if (voice.wrap) vset(voice.wrap, false, '');
+    voice.wrap = null;
+  }
+  var V_ERR = { 'not-allowed': 'الميكروفون غير مسموح. فعّله للموقع من إعدادات المتصفح.', 'service-not-allowed': 'الميكروفون غير مسموح. فعّله للموقع من إعدادات المتصفح.', 'no-speech': 'ما سمعت شيئًا. جرّب مرة ثانية.', 'audio-capture': 'ما لقيت ميكروفون.', 'network': 'الإملاء يحتاج إنترنت.', 'language-not-supported': 'هذه اللغة غير مدعومة هنا.' };
+  function vstart(wrap) {
+    var ta = $(wrap.getAttribute('data-for'));
+    if (!SR) { vset(wrap, false, 'الإملاء غير مدعوم في هذا المتصفح. استخدم زر الميكروفون في لوحة المفاتيح.'); return; }
+    if (navigator.onLine === false) { vset(wrap, false, 'الإملاء يحتاج إنترنت.'); return; }
+    vstop();
+    var rec = new SR();
+    rec.lang = wrap.querySelector('.vlang').value; rec.continuous = true; rec.interimResults = true;
+    voice.rec = rec; voice.wrap = wrap; voice.ta = ta; voice.base = ta.value; voice.fin = '';
+    var join = function (a, b) { return a && b ? a + (/\s$/.test(a) ? '' : ' ') + b : a + b; };
+    rec.onresult = function (e) {
+      if (voice.rec !== rec) return;
+      var interim = '';
+      for (var i = e.resultIndex; i < e.results.length; i++) {
+        var t = e.results[i][0].transcript;
+        if (e.results[i].isFinal) voice.fin = join(voice.fin, t.trim()); else interim += t;
+      }
+      ta.value = join(join(voice.base, voice.fin), interim.trim());
+    };
+    rec.onerror = function (e) { if (voice.rec === rec) { voice.rec = null; vset(wrap, false, V_ERR[e.error] || 'تعذّر الإملاء.'); voice.wrap = null; } };
+    rec.onend = function () { if (voice.rec === rec) { voice.rec = null; vset(wrap, false, ta.value ? 'راجع النص وصححه ثم احفظ.' : ''); voice.wrap = null; } };
+    try { rec.start(); $('vbox').hidden = false; vset(wrap, true, 'أستمع… تكلم الآن'); }
+    catch (e) { voice.rec = null; voice.wrap = null; vset(wrap, false, 'تعذّر تشغيل الميكروفون.'); }
+  }
+  Array.prototype.forEach.call(document.querySelectorAll('.voice'), function (wrap) {
+    var sel = wrap.querySelector('.vlang'); sel.value = lsGet('osai:vlang') || 'ar-SA';
+    sel.addEventListener('change', function () { lsSet('osai:vlang', sel.value); vstop(); Array.prototype.forEach.call(document.querySelectorAll('.vlang'), function (o) { o.value = sel.value; }); });
+    wrap.querySelector('.mic').addEventListener('click', function () { if (voice.rec && voice.wrap === wrap) vstop(); else vstart(wrap); });
+    $(wrap.getAttribute('data-for')).addEventListener('input', function (e) { if (voice.rec && voice.ta === e.target && e.isTrusted && e.inputType) vstop(); });
+  });
+  document.addEventListener('visibilitychange', function () { if (document.hidden) vstop(); });
+  $('vdiscard').addEventListener('click', function () { vstop(); $('vtext').value = ''; $('vbox').hidden = true; $('capture').querySelector('.vstat').textContent = ''; });
+  $('vsave').addEventListener('click', function () {
+    vstop();
+    var t = $('vtext').value.trim();
+    if (!t) { toast('لا يوجد نص لحفظه'); return; }
+    try {
+      var changes = additions([{ kind: 'inbox', title: t }]);
+      if (commit('أُضيف إلى الوارد: ' + changes[0].after.title, changes)) { $('vtext').value = ''; $('vbox').hidden = true; $('capture').querySelector('.vstat').textContent = ''; }
+    } catch (e) { toast(e.message); }
+  });
 
   /* ---------- بقية الأحداث ---------- */
   $('search').addEventListener('input', function () { S.q = $('search').value.trim(); S.editing = null; S.open = null; render(true); });
