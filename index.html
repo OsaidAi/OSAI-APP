@@ -549,9 +549,9 @@ try{var l=document.createElement('link');l.rel='apple-touch-icon';l.setAttribute
     for (var d = 0; d < dm.length && !date; d++) { m = dm[d][0].exec(out); if (m) { var v = dm[d][1](m); if (v) { date = v; out = out.replace(m[0], ' '); } } }
     if (!date) {
       for (var w = 0; w < WEEKDAYS.length && !date; w++) {
-        m = new RegExp('(?:^|\\s)(?:' + A('يوم') + '\\s+)?' + A(WEEKDAYS[w][0]) + '(?:\\s+(?:' + A('القادم') + '|' + A('الجاي') + '))?(?=\\s|$)').exec(out);
+        m = new RegExp('(?:^|\\s)(?:' + A('يوم') + '\\s+)?' + A(WEEKDAYS[w][0]) + '(\\s+(?:' + A('القادم') + '|' + A('الجاي') + '))?(?=\\s|$)').exec(out);
         if (m) {
-          var p = t0.split('-'), dow = new Date(+p[0], +p[1] - 1, +p[2], 12).getDay(), diff = (WEEKDAYS[w][1] - dow + 7) % 7 || 7;
+          var p = t0.split('-'), dow = new Date(+p[0], +p[1] - 1, +p[2], 12).getDay(), diff = (WEEKDAYS[w][1] - dow + 7) % 7; if (m[1] && !diff) diff = 7;
           date = addDays(t0, diff); out = out.replace(m[0], ' ');
         }
       }
