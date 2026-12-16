@@ -496,17 +496,26 @@ try{var l=document.createElement('link');l.rel='apple-touch-icon';l.setAttribute
   var WEEKDAYS = [['الاحد', 0], ['الاثنين', 1], ['الثلاثاء', 2], ['الاربعاء', 3], ['الخميس', 4], ['الجمعة', 5], ['السبت', 6]];
   var CAT_WORDS = { 'طعام': ['قهوه', 'اكل', 'غداء', 'عشاء', 'فطور', 'مطعم', 'بقاله', 'سوبرماركت'], 'مواصلات': ['بنزين', 'تاكسي', 'اوبر', 'كريم', 'مواصلات', 'باص'],
     'فواتير': ['فاتوره', 'كهرباء', 'انترنت', 'اشتراك', 'جوال'], 'تسوق': ['تسوق', 'ملابس'], 'صحة': ['دواء', 'صيدليه', 'دكتور', 'مستشفي'], 'ترفيه': ['سينما', 'لعبه', 'ترفيه'], 'تعليم': ['كتاب', 'دوره', 'تعليم'] };
+  var MONTHS = [[1, ['يناير', 'كانون الثاني']], [2, ['فبراير', 'شباط']], [3, ['مارس', 'اذار']], [4, ['ابريل', 'نيسان']], [5, ['مايو', 'ايار']], [6, ['يونيو', 'حزيران']], [7, ['يوليو', 'تموز']],
+    [8, ['اغسطس', 'اب']], [9, ['سبتمبر', 'ايلول']], [10, ['اكتوبر', 'تشرين الاول']], [11, ['نوفمبر', 'تشرين الثاني']], [12, ['ديسمبر', 'كانون الاول']]];
+  var MONTH_RE = MONTHS.map(function (m) { return m[1].map(function (n) { return A(n).replace(/ /g, '\\s+'); }).join('|'); }).join('|');
+  function monthOf(name) {
+    var n = normalize(name).replace(/\s+/g, ' ');
+    for (var i = 0; i < MONTHS.length; i++) if (MONTHS[i][1].some(function (x) { return normalize(x) === n; })) return MONTHS[i][0];
+    return 0;
+  }
   function parseCommand(text, today) {
     var s = normalize(text).length ? String(text).replace(/[٠-٩]/g, function (d) { return String(d.charCodeAt(0) - 0x0660); }).replace(/[۰-۹]/g, function (d) { return String(d.charCodeAt(0) - 0x06F0); }).replace(/[\u066B]/g, '.').replace(/\s+/g, ' ').trim() : '';
     if (!s) return null;
-    var rest = s.replace(new RegExp('^' + A('اضف') + '(?:ي)?\\s+(?:لي\\s+)?'), ''), kind = null, m;
+    var rest = s.replace(new RegExp('^' + A('اضف') + '(?:ي)?\\s+(?:لي\\s+)?'), '').replace(new RegExp('^(?:' + A('عندي') + '|' + A('لدي') + '|' + A('عندنا') + ')\\s+(?=\\S)'), ''), kind = null, kw = '', m;
     for (var i = 0; i < CMD_KINDS.length && !kind; i++) {
       for (var j = 0; j < CMD_KINDS[i][1].length; j++) {
         m = new RegExp('^' + A(CMD_KINDS[i][1][j]) + '(?=\\s|$|[:،,])').exec(rest);
-        if (m) { kind = CMD_KINDS[i][0]; rest = rest.slice(m[0].length).replace(/^[\s:،,]+/, ''); if (kind === 'task' && CMD_KINDS[i][1][j] === 'ذكرني') rest = rest.replace(new RegExp('^(?:' + A('ان') + '|ب)\\s*'), ''); break; }
+        if (m) { kind = CMD_KINDS[i][0]; kw = CMD_KINDS[i][1][j]; rest = rest.slice(m[0].length).replace(/^[\s:،,]+/, ''); if (kind === 'task' && CMD_KINDS[i][1][j] === 'ذكرني') rest = rest.replace(new RegExp('^(?:' + A('ان') + '|ب)\\s*'), ''); break; }
       }
     }
     if (!kind) return null;
+    if (['اجتماع', 'فاتورة', 'راتب'].indexOf(kw) !== -1) rest = (kw + ' ' + rest).trim();
     var date = '', time = '', amount = null, out = rest, t0 = today;
     /* التاريخ */
     var dm = [
@@ -515,6 +524,13 @@ try{var l=document.createElement('link');l.rel='apple-touch-icon';l.setAttribute
       [new RegExp('(?:^|\\s)(?:' + A('اليوم') + '|' + A('الليله') + ')(?=\\s|$)'), function () { return t0; }],
       [/(?:^|\s)بعد\s+(\d{1,3})\s+(?:ايام|أيام|يوم)(?=\s|$)/, function (x) { return addDays(t0, +x[1]); }],
       [/(?:^|\s)(\d{4}-\d{2}-\d{2})(?=\s|$)/, function (x) { return validDate(x[1]) ? x[1] : ''; }],
+      [new RegExp('(?:^|\\s)(?:' + A('يوم') + '\\s+)?(\\d{1,2})\\s+(?:' + A('من') + '\\s+)?(' + MONTH_RE + ')(?:\\s+(\\d{4}))?(?=\\s|$)'), function (x) {
+        var mo = monthOf(x[2]); if (!mo) return '';
+        var y = x[3] ? +x[3] : +t0.slice(0, 4), c = y + '-' + pad(mo) + '-' + pad(+x[1]);
+        if (!validDate(c)) return '';
+        if (!x[3] && c < t0) c = (y + 1) + '-' + pad(mo) + '-' + pad(+x[1]);
+        return validDate(c) ? c : '';
+      }],
       [/(?:^|\s)(\d{1,2})\/(\d{1,2})(?:\/(\d{4}))?(?=\s|$)/, function (x) {
         var y = x[3] ? +x[3] : +t0.slice(0, 4), c = y + '-' + pad(+x[2]) + '-' + pad(+x[1]);
         if (!validDate(c)) return '';
@@ -555,6 +571,7 @@ try{var l=document.createElement('link');l.rel='apple-touch-icon';l.setAttribute
     var res = { kind: kind, title: title };
     if (kind === 'event' && !date) return { kind: 'inbox', title: String(text).trim() };
     if (money && !amount) return { kind: 'inbox', title: String(text).trim() };
+    if (!title && kind === 'event') { title = kw; res.title = title; }
     if (!title) { if (money) title = { expense: 'مصروف', income: 'دخل', bill: 'التزام' }[kind]; else return { kind: 'inbox', title: String(text).trim() }; res.title = title; }
     if (date && (kind === 'task' || kind === 'event' || money)) res.date = date;
     if (time && (kind === 'task' || kind === 'event') && date) res.time = time;
