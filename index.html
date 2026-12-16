@@ -18,16 +18,16 @@
 <style>
 /* Layout: عمود واحد للجوال. شريط تبويبات سفلي، زر + عائم، ورقة سفلية للإضافة والمساعد، صفوف مضغوطة تتوسع باللمس. */
 :root{color-scheme:dark;
-  --bg:#08080a;--panel:#121216;--panel2:#1a1a20;--line:#26262d;--fg:#eceef2;--muted:#9a9ca8;
-  --accent:#8b6cf0;--accent-ink:#fff;--silver:#c9ccd4;--warn:#f0a35e;--ok:#66c99a;
+  --bg:#07060b;--panel:#110f19;--panel2:#1b1728;--line:#2b2542;--fg:#eceef2;--muted:#a09db2;
+  --glow:#3a1f86;--accent:#6c4fd6;--accent-ink:#fff;--silver:#c9ccd4;--warn:#f0a35e;--ok:#66c99a;
   --font:'IBM Plex Sans Arabic','Segoe UI',Tahoma,sans-serif}
 @media (prefers-color-scheme:light){:root:not([data-theme="dark"]){color-scheme:light;
-  --bg:#f5f5f7;--panel:#fff;--panel2:#eeeef3;--line:#dddde4;--fg:#14141a;--muted:#62646f;--accent:#6a47d6;--silver:#4a4c57;--warn:#a65a12;--ok:#1f7a50}}
+  --bg:#f6f4fb;--panel:#fff;--panel2:#efebfa;--line:#ddd7ee;--fg:#14141a;--muted:#625f72;--glow:#cdbdfa;--accent:#5b3cc4;--silver:#4a4c57;--warn:#a65a12;--ok:#1f7a50}}
 :root[data-theme="light"]{color-scheme:light;
-  --bg:#f5f5f7;--panel:#fff;--panel2:#eeeef3;--line:#dddde4;--fg:#14141a;--muted:#62646f;--accent:#6a47d6;--silver:#4a4c57;--warn:#a65a12;--ok:#1f7a50}
+  --bg:#f6f4fb;--panel:#fff;--panel2:#efebfa;--line:#ddd7ee;--fg:#14141a;--muted:#625f72;--glow:#cdbdfa;--accent:#5b3cc4;--silver:#4a4c57;--warn:#a65a12;--ok:#1f7a50}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.65 var(--font)}
-.wrap{max-width:680px;margin:0 auto;padding-block:18px calc(150px + env(safe-area-inset-bottom,0px));padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+body{margin:0;background-color:var(--bg);background-image:radial-gradient(120% 55% at 50% -12%,var(--glow),transparent 70%);background-repeat:no-repeat;color:var(--fg);font:16px/1.65 var(--font);-webkit-tap-highlight-color:transparent}
+.wrap{max-width:680px;margin:0 auto;padding-block:18px calc(190px + env(safe-area-inset-bottom,0px));padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
 header{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;margin-bottom:14px}
 .logo{height:28px;direction:ltr;display:block;fill:none;stroke:var(--silver);stroke-width:3.2;stroke-linejoin:miter}
 .dates{font-size:13px;color:var(--muted)}
@@ -36,7 +36,8 @@ header{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;
 textarea,input,select,button{font:inherit;color:inherit}
 textarea,input,select{font-size:16px;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:9px 12px;min-width:0}
 textarea{width:100%;resize:none;min-height:76px}
-button{background:transparent;border:1px solid var(--line);border-radius:10px;padding:8px 16px;min-height:40px;cursor:pointer}
+button{background:transparent;border:1px solid var(--line);border-radius:12px;padding:8px 16px;min-height:42px;cursor:pointer;transition:background .15s,border-color .15s,transform .1s}
+button:active{transform:scale(.97)}
 button:hover{border-color:var(--accent)}
 button.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:600}
 button:disabled{opacity:.45;cursor:default}
@@ -45,7 +46,7 @@ button:disabled{opacity:.45;cursor:default}
 .row label{font-size:13px;color:var(--muted);display:flex;gap:6px;align-items:center}
 .spacer{flex:1}
 #search{width:100%;margin-bottom:6px}
-.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:6px 0 4px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(104px,1fr));gap:8px;margin:6px 0 4px}
 .stat{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 12px;text-align:start;display:block;min-height:0}
 .stat b{display:block;font-size:22px;line-height:1.3;white-space:nowrap;font-variant-numeric:tabular-nums}
 .stat span{font-size:13px;color:var(--muted)}
@@ -85,7 +86,6 @@ progress::-moz-progress-bar{background:var(--accent);border-radius:3px}
 #tabs button{flex:1;border:0;border-radius:10px;padding:10px 1px;min-height:48px;color:var(--muted);font-size:13px;position:relative}
 #tabs button[aria-selected="true"]{color:var(--fg);font-weight:600;background:var(--panel2)}
 #tabs .badge{position:absolute;top:2px;inset-inline-end:6px;font-size:11px;padding:0 6px}
-.fab{position:fixed;z-index:25;bottom:calc(78px + env(safe-area-inset-bottom,0px));left:max(16px,env(safe-area-inset-left,0px),calc((100vw - 680px) / 2 + 16px));width:58px;height:58px;padding:0;border-radius:50%;background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-size:32px;line-height:1;box-shadow:0 6px 20px #0006}
 .scrim{position:fixed;inset:0;z-index:30;background:rgba(0,0,0,.55)}
 .sheet{position:fixed;z-index:40;bottom:0;left:50%;transform:translateX(-50%);width:min(680px,100%);max-height:90%;overflow:auto;background:var(--panel);border:1px solid var(--line);border-bottom:0;border-radius:18px 18px 0 0;display:grid;gap:12px;padding:16px max(16px,env(safe-area-inset-right,0px)) calc(16px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
 .seg{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
@@ -96,23 +96,28 @@ progress::-moz-progress-bar{background:var(--accent);border-radius:3px}
 .chips button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
 .answer{white-space:pre-wrap;overflow-wrap:anywhere;border-top:1px solid var(--line);padding-top:10px}
 .ask{display:flex;gap:8px;justify-content:space-between;align-items:center;flex-wrap:wrap;border:1px dashed var(--accent);border-radius:10px;padding:8px 10px;margin-top:8px}
-#toast{position:fixed;left:0;right:0;z-index:50;bottom:calc(70px + env(safe-area-inset-bottom,0px));padding:0 16px;display:flex;justify-content:center;pointer-events:none}
+#toast{position:fixed;left:0;right:0;z-index:50;bottom:calc(136px + env(safe-area-inset-bottom,0px));padding:0 16px;display:flex;justify-content:center;pointer-events:none}
 #toast.top{bottom:auto;top:calc(12px + env(safe-area-inset-top,0px))}
 #toast div{pointer-events:auto;background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:8px 14px;display:flex;gap:12px;align-items:center;box-shadow:0 6px 24px #0006}
 #toast button{min-height:32px;padding:2px 12px}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 
-.voice{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
-.mic{display:inline-flex;gap:8px;align-items:center;min-height:40px;border-radius:20px;padding:6px 14px}
+.composer{position:fixed;z-index:25;left:50%;transform:translateX(-50%);bottom:calc(64px + env(safe-area-inset-bottom,0px));width:min(680px,calc(100% - 24px));display:flex;gap:6px;align-items:center;background:var(--panel2);border:1px solid var(--line);border-radius:30px;padding:6px;box-shadow:0 8px 28px #0007}
+.composer[hidden]{display:none}
+.composer input{flex:1;min-width:0;border:0;background:transparent;padding:10px 14px;border-radius:24px}
+.composer input:focus-visible{outline:0}
+.composer:focus-within{border-color:var(--accent)}
+.composer button{width:46px;height:46px;min-height:0;padding:0;border-radius:50%;display:grid;place-items:center;flex:none}
 .mic svg{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+.plus{font-size:28px;line-height:1;border-color:transparent;color:var(--muted)}
 .mic[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
-.mic[aria-pressed="true"] svg{animation:pulse 1.2s ease-in-out infinite}
-.vlang{min-height:40px;padding:6px 10px}
-.vstat{font-size:13px;color:var(--muted);min-width:0;flex:1 1 140px}
+.mic[aria-pressed="true"] svg{animation:pulse 1.1s ease-in-out infinite}
 @keyframes pulse{50%{opacity:.35}}
-@media (prefers-reduced-motion:reduce){.mic[aria-pressed="true"] svg{animation:none}}
-.capture{display:grid;gap:10px;border:1px solid var(--line);border-radius:14px;padding:12px;background:var(--panel)}
-.capture[hidden],#vbox[hidden]{display:none}
+@keyframes up{from{transform:translate(-50%,24px);opacity:0}}
+@keyframes fade{from{opacity:0}}
+.sheet:not([hidden]){animation:up .22s ease-out}
+.scrim:not([hidden]){animation:fade .2s}
+@media (prefers-reduced-motion:reduce){.mic[aria-pressed="true"] svg,.sheet,.scrim{animation:none!important}}
 </style>
 </head>
 <body>
@@ -132,19 +137,9 @@ try{var l=document.createElement('link');l.rel='apple-touch-icon';l.setAttribute
 </header>
 <p class="note" id="where" hidden></p>
 <input type="search" id="search" dir="auto" placeholder="ابحث في كل شيء" aria-label="بحث">
-<section class="capture" id="capture" hidden aria-label="تسجيل صوتي">
-  <div class="voice" data-for="vtext">
-    <button type="button" class="mic" aria-pressed="false" aria-label="تسجيل صوتي"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span class="micText">تسجيل صوتي</span></button>
-    <select class="vlang" aria-label="لغة الإملاء"><option value="ar-SA">العربية</option><option value="en-US">English</option></select>
-    <span class="vstat" aria-live="polite"></span>
-  </div>
-  <div id="vbox" hidden style="display:grid;gap:10px">
-    <textarea id="vtext" dir="auto" placeholder="سيظهر كلامك هنا. راجعه وصححه قبل الحفظ." aria-label="نص التسجيل"></textarea>
-    <div class="row"><button type="button" class="primary" id="vsave">احفظ في الوارد</button><button type="button" id="vdiscard">تجاهل</button></div>
-  </div>
-</section>
 <main id="view"><p class="empty">جارٍ التحميل…</p></main>
 <section id="settings" hidden>
+  <p class="note" id="storeNote"></p>
   <h2>التقويم الهجري</h2>
   <div class="row"><label>تعديل يدوي بالأيام
     <select id="hijriShift"><option value="-2">−2</option><option value="-1">−1</option><option value="0" selected>0</option><option value="1">+1</option><option value="2">+2</option></select></label></div>
@@ -155,9 +150,13 @@ try{var l=document.createElement('link');l.rel='apple-touch-icon';l.setAttribute
   <textarea id="backup" dir="ltr" rows="5" placeholder="لاستعادة نسخة: الصق نصها هنا أو اختر الملف" aria-label="نص النسخة الاحتياطية" style="margin-top:8px"></textarea>
   <div class="row" style="margin-top:8px"><input type="file" id="file" accept=".json,application/json" aria-label="ملف النسخة"><button type="button" id="import">استورد</button></div>
   <h2>في هذه النسخة</h2>
-  <p class="note"><b>OSAI 0.5</b> · لا توجد تنبيهات أو منبهات بعد: الموعد يظهر في الصفحة ولا يرنّ. القرآن والتعلّم لم يُبنَيا بعد. الإملاء الصوتي في الصفحة الرئيسية.</p>
+  <p class="note"><b>OSAI 0.6</b> · لا توجد تنبيهات أو منبهات بعد: الموعد يظهر في الصفحة ولا يرنّ. القرآن والتعلّم لم يُبنَيا بعد. الإملاء الصوتي في الصفحة الرئيسية.</p>
 </section>
-<button type="button" class="fab" id="fab" aria-label="إضافة">+</button>
+<form class="composer" id="composer" autocomplete="off">
+  <input type="text" id="cmp" dir="auto" enterkeyhint="send" placeholder="اكتب أو تحدث…" aria-label="إدخال سريع">
+  <button type="button" class="mic" id="mic" aria-pressed="false" aria-label="تحدث"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
+  <button type="button" class="plus" id="fab" aria-label="إضافة تفصيلية">+</button>
+</form>
 <nav id="tabs" role="tablist" aria-label="الأقسام"></nav>
 <div class="scrim" id="scrim" hidden></div>
 <section class="sheet" id="sheet" role="dialog" aria-label="إضافة" hidden>
@@ -718,7 +717,7 @@ try{var l=document.createElement('link');l.rel='apple-touch-icon';l.setAttribute
     $('settings').hidden = !(S.tab === 'settings' && !S.q);
     $('view').hidden = !$('settings').hidden;
     $('search').hidden = S.tab === 'more' || S.tab === 'settings';
-    $('capture').hidden = !(S.tab === 'today' && !S.q);
+    syncComposer();
     if (!S.ready) return;
     var out = [], all = O.live(S.items);
     if (S.q) {
@@ -726,9 +725,9 @@ try{var l=document.createElement('link');l.rel='apple-touch-icon';l.setAttribute
       out = found.length ? section('النتائج', found) : [empty('لا توجد نتائج')];
     } else if (S.tab === 'today') {
       var d = O.dashboard(S.items, today());
-      out = [el('div', { class: 'stats' }, [stat('متأخرة', d.overdue.length, d.overdue.length ? 'warn' : ''), stat('اليوم', d.today.length), stat('الوارد', d.inbox, '', function () { go('inbox'); })])]
-        .concat(section('متأخرة', d.overdue, 'warn'), section('اليوم', d.today), section('خلال 7 أيام', d.upcoming), section('التزامات قريبة', d.bills), section('مهام بلا تاريخ', d.open));
-      if (out.length === 1) out.push(empty('لا شيء على جدولك. اضغط + لإضافة أول مهمة أو موعد.'));
+      var tiles = [d.overdue.length ? stat('متأخرة', d.overdue.length, 'warn') : null, d.today.length ? stat('اليوم', d.today.length) : null, d.inbox ? stat('الوارد', d.inbox, '', function () { go('inbox'); }) : null].filter(Boolean);
+      out = [].concat(tiles.length ? [el('div', { class: 'stats' }, tiles)] : [], section('متأخرة', d.overdue, 'warn'), section('اليوم', d.today), section('خلال 7 أيام', d.upcoming), section('التزامات قريبة', d.bills), section('مهام بلا تاريخ', d.open));
+      if (!out.length) out.push(empty('لا شيء على جدولك. اكتب أو تحدث في الأسفل.'));
     } else if (S.tab === 'task') {
       var tasks = all.filter(function (x) { return x.kind === 'task'; }).sort(O.byWhen);
       out = [].concat(section('المفتوحة', tasks.filter(function (x) { return x.status !== 'done'; })), section('المكتملة', tasks.filter(function (x) { return x.status === 'done'; })));
@@ -873,11 +872,11 @@ try{var l=document.createElement('link');l.rel='apple-touch-icon';l.setAttribute
     S.mode = mode || 'add';
     S.kind = { task: 'task', event: 'event', goals: 'project', money: 'expense' }[S.tab] || 'inbox';
     if (DATED.indexOf(S.kind) !== -1 && !$('date').value) $('date').value = today();
-    $('sheet').hidden = $('scrim').hidden = false; $('fab').hidden = true; $('toast').className = 'top';
+    vabort(); $('sheet').hidden = $('scrim').hidden = false; syncComposer(); $('toast').className = 'top';
     $('mode').hidden = !sample;
     updateForm(); showMode();
   }
-  function closeSheet() { $('sheet').hidden = $('scrim').hidden = true; $('fab').hidden = false; $('toast').className = ''; }
+  function closeSheet() { $('sheet').hidden = $('scrim').hidden = true; syncComposer(); $('toast').className = ''; }
   $('fab').addEventListener('click', function () { openSheet('add'); });
   $('scrim').addEventListener('click', closeSheet);
   $('cancel').addEventListener('click', closeSheet);
@@ -913,61 +912,61 @@ try{var l=document.createElement('link');l.rel='apple-touch-icon';l.setAttribute
   $('stop').addEventListener('click', function () { if (ctl) ctl.abort(); });
 
 
-  /* ---------- الإملاء الصوتي (يعمل بضغطة المستخدم فقط) ---------- */
+  /* ---------- الإدخال السريع: كتابة أو صوت، يُحفظ مباشرة مع تراجع ---------- */
   var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-  var voice = { rec: null, wrap: null, ta: null, base: '', fin: '' };
-  function vset(wrap, on, msg) {
-    wrap.querySelector('.mic').setAttribute('aria-pressed', String(on));
-    wrap.querySelector('.micText').textContent = on ? 'إيقاف' : 'تسجيل صوتي';
-    wrap.querySelector('.vstat').textContent = msg || '';
+  var rec = null, vbase = '', vfin = '', vtimer = null;
+  var V_ERR = { 'not-allowed': 'الميكروفون غير مسموح. فعّله للموقع من إعدادات المتصفح.', 'service-not-allowed': 'الميكروفون غير مسموح. فعّله للموقع من إعدادات المتصفح.', 'no-speech': 'ما سمعت شيئًا.', 'audio-capture': 'ما لقيت ميكروفون.', 'network': 'الإملاء يحتاج إنترنت.', 'language-not-supported': 'اللغة غير مدعومة هنا.' };
+  function cmpKind() { return S.tab === 'task' ? 'task' : 'inbox'; }
+  function cmpHint() { return S.tab === 'task' ? 'اكتب مهمة أو تحدث…' : 'اكتب أو تحدث…'; }
+  function syncComposer() { $('composer').hidden = !$('sheet').hidden; if (!rec) $('cmp').placeholder = cmpHint(); }
+  function vui(on) { $('mic').setAttribute('aria-pressed', String(on)); $('cmp').placeholder = on ? 'أستمع…' : cmpHint(); }
+  function quickSave() {
+    var t = $('cmp').value.trim(); if (!t) return false;
+    var k = cmpKind();
+    try {
+      var ch = additions([{ kind: k, title: t }]);
+      if (commit('أُضيف إلى ' + KIND[k] + ': ' + ch[0].after.title, ch)) { $('cmp').value = ''; return true; }
+    } catch (e) { toast(e.message); }
+    return false;
   }
-  function vstop() {
-    var r = voice.rec; voice.rec = null;
-    if (r) { try { r.stop(); } catch (e) {} }
-    if (voice.wrap) vset(voice.wrap, false, '');
-    voice.wrap = null;
+  function vend(r, save) {
+    if (rec !== r) return;
+    clearTimeout(vtimer); rec = null; vui(false);
+    if (save) quickSave();
   }
-  var V_ERR = { 'not-allowed': 'الميكروفون غير مسموح. فعّله للموقع من إعدادات المتصفح.', 'service-not-allowed': 'الميكروفون غير مسموح. فعّله للموقع من إعدادات المتصفح.', 'no-speech': 'ما سمعت شيئًا. جرّب مرة ثانية.', 'audio-capture': 'ما لقيت ميكروفون.', 'network': 'الإملاء يحتاج إنترنت.', 'language-not-supported': 'هذه اللغة غير مدعومة هنا.' };
-  function vstart(wrap) {
-    var ta = $(wrap.getAttribute('data-for'));
-    if (!SR) { vset(wrap, false, 'الإملاء غير مدعوم في هذا المتصفح. استخدم زر الميكروفون في لوحة المفاتيح.'); return; }
-    if (navigator.onLine === false) { vset(wrap, false, 'الإملاء يحتاج إنترنت.'); return; }
-    vstop();
-    var rec = new SR();
-    rec.lang = wrap.querySelector('.vlang').value; rec.continuous = true; rec.interimResults = true;
-    voice.rec = rec; voice.wrap = wrap; voice.ta = ta; voice.base = ta.value; voice.fin = '';
-    var join = function (a, b) { return a && b ? a + (/\s$/.test(a) ? '' : ' ') + b : a + b; };
-    rec.onresult = function (e) {
-      if (voice.rec !== rec) return;
+  function vabort() { var r = rec; if (!r) return; clearTimeout(vtimer); rec = null; vui(false); try { r.abort(); } catch (e) {} }
+  function vstart() {
+    if (!SR) { toast('الإملاء غير مدعوم هنا. استخدم ميكروفون لوحة المفاتيح.'); try { $('cmp').focus(); } catch (e) {} return; }
+    if (navigator.onLine === false) { toast('الإملاء يحتاج إنترنت.'); return; }
+    var r = new SR(), join = function (a, b) { return a && b ? a + (/\s$/.test(a) ? '' : ' ') + b : a + b; };
+    r.lang = 'ar-SA'; r.continuous = true; r.interimResults = true;
+    vbase = $('cmp').value; vfin = '';
+    r.onresult = function (e) {
+      if (rec !== r) return;
       var interim = '';
       for (var i = e.resultIndex; i < e.results.length; i++) {
         var t = e.results[i][0].transcript;
-        if (e.results[i].isFinal) voice.fin = join(voice.fin, t.trim()); else interim += t;
+        if (e.results[i].isFinal) vfin = join(vfin, t.trim()); else interim += t;
       }
-      ta.value = join(join(voice.base, voice.fin), interim.trim());
+      $('cmp').value = join(join(vbase, vfin), interim.trim());
     };
-    rec.onerror = function (e) { if (voice.rec === rec) { voice.rec = null; vset(wrap, false, V_ERR[e.error] || 'تعذّر الإملاء.'); voice.wrap = null; } };
-    rec.onend = function () { if (voice.rec === rec) { voice.rec = null; vset(wrap, false, ta.value ? 'راجع النص وصححه ثم احفظ.' : ''); voice.wrap = null; } };
-    try { rec.start(); $('vbox').hidden = false; vset(wrap, true, 'أستمع… تكلم الآن'); }
-    catch (e) { voice.rec = null; voice.wrap = null; vset(wrap, false, 'تعذّر تشغيل الميكروفون.'); }
+    r.onerror = function (e) { if (rec === r) { clearTimeout(vtimer); rec = null; vui(false); if (e.error !== 'aborted') toast(V_ERR[e.error] || 'تعذّر الإملاء.'); } };
+    r.onend = function () { vend(r, true); };
+    rec = r;
+    try { r.start(); vui(true); } catch (e) { rec = null; vui(false); toast('تعذّر تشغيل الميكروفون.'); }
   }
-  Array.prototype.forEach.call(document.querySelectorAll('.voice'), function (wrap) {
-    var sel = wrap.querySelector('.vlang'); sel.value = lsGet('osai:vlang') || 'ar-SA';
-    sel.addEventListener('change', function () { lsSet('osai:vlang', sel.value); vstop(); Array.prototype.forEach.call(document.querySelectorAll('.vlang'), function (o) { o.value = sel.value; }); });
-    wrap.querySelector('.mic').addEventListener('click', function () { if (voice.rec && voice.wrap === wrap) vstop(); else vstart(wrap); });
-    $(wrap.getAttribute('data-for')).addEventListener('input', function (e) { if (voice.rec && voice.ta === e.target && e.isTrusted && e.inputType) vstop(); });
+  function vtoggle() {
+    if (!rec) { vstart(); return; }
+    var r = rec; try { r.stop(); } catch (e) {}
+    vtimer = setTimeout(function () { vend(r, true); }, 2500);
+  }
+  $('mic').addEventListener('click', vtoggle);
+  $('composer').addEventListener('submit', function (e) {
+    e.preventDefault();
+    if (rec) { vtoggle(); return; }
+    quickSave();
   });
-  document.addEventListener('visibilitychange', function () { if (document.hidden) vstop(); });
-  $('vdiscard').addEventListener('click', function () { vstop(); $('vtext').value = ''; $('vbox').hidden = true; $('capture').querySelector('.vstat').textContent = ''; });
-  $('vsave').addEventListener('click', function () {
-    vstop();
-    var t = $('vtext').value.trim();
-    if (!t) { toast('لا يوجد نص لحفظه'); return; }
-    try {
-      var changes = additions([{ kind: 'inbox', title: t }]);
-      if (commit('أُضيف إلى الوارد: ' + changes[0].after.title, changes)) { $('vtext').value = ''; $('vbox').hidden = true; $('capture').querySelector('.vstat').textContent = ''; }
-    } catch (e) { toast(e.message); }
-  });
+  document.addEventListener('visibilitychange', function () { if (document.hidden) vabort(); });
 
   /* ---------- بقية الأحداث ---------- */
   $('search').addEventListener('input', function () { S.q = $('search').value.trim(); S.editing = null; S.open = null; render(true); });
@@ -1009,7 +1008,7 @@ try{var l=document.createElement('link');l.rel='apple-touch-icon';l.setAttribute
   /* ---------- التشغيل ---------- */
   function useLocal() {
     store = localStore(); S.ready = true;
-    note(lsSet('osai:probe', '1') ? 'بياناتك محفوظة في هذا المتصفح فقط. خذ نسخة احتياطية من المزيد ← الإعدادات.' : 'هذا المتصفح لا يسمح بالحفظ: ستضيع البيانات عند إغلاق الصفحة.');
+    if (lsSet('osai:probe', '1')) $('storeNote').textContent = 'بياناتك محفوظة على هذا الجهاز فقط. خذ نسخة احتياطية من هنا بين فترة وأخرى.'; else note('هذا المتصفح لا يسمح بالحفظ: ستضيع البيانات عند إغلاق الصفحة.');
     render(true);
   }
   header(); render(true);
