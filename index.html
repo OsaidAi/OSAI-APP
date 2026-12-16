@@ -158,6 +158,30 @@ html,body,button,input,textarea,select,a,li{touch-action:manipulation}
 .modc{grid-area:cap;font-size:13px;color:var(--muted)}
 li{border-bottom-color:var(--line)}
 .sheet{background:linear-gradient(170deg,var(--card1),var(--card2))}
+
+/* التقويم */
+.calseg{display:flex;gap:4px;padding:4px;background:var(--panel);border:1px solid var(--line);border-radius:14px;margin-bottom:12px}
+.calseg button{flex:1;border:0;background:transparent;color:var(--muted,#9a93b4);padding:9px 0;border-radius:10px;font:inherit}
+.calseg button[aria-pressed=true]{background:var(--accent);color:#fff}
+.calnav{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+.calnav b{flex:1;text-align:center}
+.calarrow{width:38px;height:38px;border-radius:12px;border:1px solid var(--line);background:var(--panel);color:inherit;font-size:20px}
+.calgrid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin-bottom:14px}
+.calgrid .wd{text-align:center;font-size:11px;opacity:.6;padding:4px 0}
+.cday{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:44px;border:1px solid transparent;border-radius:12px;background:var(--panel);color:inherit;font:inherit}
+.cday small{font-size:11px;opacity:.6}
+.cday.istoday{border-color:var(--accent)}
+.cday[aria-pressed=true]{background:var(--accent);color:#fff;border-color:var(--accent)}
+.dotn{width:5px;height:5px;border-radius:50%;background:currentColor;opacity:.8}
+.calstrip{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin-bottom:14px}
+.calstrip .cday{min-height:64px}
+.tl{list-style:none;margin:8px 0;padding:0}
+.hr{display:flex;gap:10px;min-height:44px;border-top:1px solid var(--line);position:relative}
+.hr .hh{width:46px;flex:none;font-size:11px;opacity:.6;padding-top:4px;font-variant-numeric:tabular-nums}
+.hr .hc{flex:1;min-width:0}
+.hr.now::before{content:"";position:absolute;inset-inline:46px 0;top:-1px;height:2px;background:var(--accent);box-shadow:0 0 8px var(--accent)}
+.calnav,.calseg,.calgrid,.calstrip{max-width:100%;box-sizing:border-box}
+.calnav b{min-width:0}
 </style>
 </head>
 <body>
@@ -209,7 +233,7 @@ try{var l=document.createElement('link');l.rel='apple-touch-icon';l.setAttribute
   <textarea id="backup" dir="ltr" rows="5" placeholder="لاستعادة نسخة: الصق نصها هنا أو اختر الملف" aria-label="نص النسخة الاحتياطية" style="margin-top:8px"></textarea>
   <div class="row" style="margin-top:8px"><input type="file" id="file" accept=".json,application/json" aria-label="ملف النسخة"><button type="button" id="import">استورد</button></div>
   <h2>في هذه النسخة</h2>
-  <p class="note"><b>OSAI 0.9</b> · لا توجد تنبيهات أو منبهات بعد: الموعد يظهر في الصفحة ولا يرنّ. القرآن والتعلّم لم يُبنَيا بعد. الإملاء الصوتي في الصفحة الرئيسية.</p>
+  <p class="note"><b>OSAI 0.10</b> · لا توجد تنبيهات أو منبهات بعد: الموعد يظهر في الصفحة ولا يرنّ. القرآن والتعلّم لم يُبنَيا بعد. الإملاء الصوتي في الصفحة الرئيسية.</p>
 </section>
 <form class="composer" id="composer" autocomplete="off">
   <input type="text" id="cmp" dir="auto" enterkeyhint="send" placeholder="اكتب أو تحدث…" aria-label="إدخال سريع">
@@ -630,9 +654,9 @@ try{var l=document.createElement('link');l.rel='apple-touch-icon';l.setAttribute
   'use strict';
   var O = window.OSAI;
   var $ = function (id) { return document.getElementById(id); };
-  var S = { items: {}, log: [], tab: 'today', kind: 'inbox', q: '', ready: false, pending: [], editing: null, open: null, mode: 'add', month: O.ymd(new Date()).slice(0, 7) };
+  var S = { items: {}, log: [], tab: 'today', kind: 'inbox', q: '', ready: false, pending: [], editing: null, open: null, mode: 'add', month: O.ymd(new Date()).slice(0, 7), cal: { view: 'month', sel: O.ymd(new Date()) } };
   var store = null, sample = null, downloads = null, ctl = null, toastTimer;
-  var TABS = [['today', 'اليوم'], ['task', 'المهام'], ['event', 'المواعيد'], ['goals', 'الأهداف'], ['money', 'المال'], ['more', 'المزيد']];
+  var TABS = [['today', 'اليوم'], ['task', 'المهام'], ['event', 'التقويم'], ['goals', 'الأهداف'], ['money', 'المال'], ['more', 'المزيد']];
   var MORE = ['inbox', 'log', 'trash', 'settings'];
   var STATUS = { new: 'جديدة', doing: 'قيد التنفيذ', done: 'مكتملة', deferred: 'مؤجلة' };
   var STATUS_M = { new: 'جديد', doing: 'قيد التنفيذ', done: 'مكتمل', deferred: 'مؤجل' };
@@ -925,6 +949,80 @@ try{var l=document.createElement('link');l.rel='apple-touch-icon';l.setAttribute
       return el('li', { style: 'align-items:center;padding:6px 0;flex-wrap:nowrap' }, [cb, el('span', { text: names[k], style: 'flex:1' }), b1, b2]);
     })));
   }
+
+  /* ---------- التقويم: شهر / أسبوع / يوم / قائمة ---------- */
+  var WD = ['أحد', 'إثنين', 'ثلاثاء', 'أربعاء', 'خميس', 'جمعة', 'سبت'];
+  function calDate(str) { var p = str.split('-'); return new Date(+p[0], +p[1] - 1, +p[2], 12); }
+  function longDay(str) { return new Intl.DateTimeFormat('ar-EG-u-nu-latn', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).format(calDate(str)); }
+  function calItems(all, date) {
+    return all.filter(function (x) { return x.date === date && (x.kind === 'event' || x.kind === 'task' || x.kind === 'bill'); }).sort(O.byWhen);
+  }
+  function calSet(patch) { Object.assign(S.cal, patch); S.editing = null; S.open = null; render(true); }
+  function calShift(n) {
+    var c = S.cal;
+    if (c.view === 'month') {
+      var ym = O.addMonths(c.sel.slice(0, 7) + '-01', n).slice(0, 7), last = new Date(+ym.slice(0, 4), +ym.slice(5), 0).getDate(), d = Math.min(+c.sel.slice(8), last);
+      calSet({ sel: ym + '-' + (d < 10 ? '0' : '') + d });
+    } else calSet({ sel: O.addDays(c.sel, c.view === 'week' ? 7 * n : n) });
+  }
+  function calView(all) {
+    var c = S.cal, out = [];
+    out.push(el('div', { class: 'seg calseg', role: 'group', 'aria-label': 'العرض' }, [['month', 'شهر'], ['week', 'أسبوع'], ['day', 'يوم'], ['list', 'قائمة']].map(function (v) {
+      return el('button', { type: 'button', 'aria-pressed': String(c.view === v[0]), onclick: function () { calSet({ view: v[0] }); } }, [document.createTextNode(v[1])]);
+    })));
+    if (c.view === 'list') {
+      var ev = all.filter(function (x) { return x.kind === 'event' || (x.kind === 'task' && x.date && x.status !== 'done'); }).sort(O.byWhen);
+      out = out.concat(section('القادم', ev.filter(function (x) { return x.date >= today(); })), section('السابق', ev.filter(function (x) { return x.date < today(); }).reverse()));
+      if (out.length === 1) out.push(empty('لا توجد مواعيد. اكتب «موعد …» أو اضغط +.'));
+      return out;
+    }
+    var title = c.view === 'month' ? new Intl.DateTimeFormat('ar-EG-u-nu-latn', { month: 'long', year: 'numeric' }).format(calDate(c.sel)) : c.view === 'day' ? longDay(c.sel) : (function () {
+      var ws = O.addDays(c.sel, -calDate(c.sel).getDay()), we = O.addDays(ws, 6), f = function (x) { return new Intl.DateTimeFormat('ar-EG-u-nu-latn', { day: 'numeric', month: 'long' }).format(calDate(x)); };
+      return f(ws) + ' – ' + f(we);
+    })();
+    var prev = btn('›', function () { calShift(-1); }, 'calarrow'), next = btn('‹', function () { calShift(1); }, 'calarrow');
+    prev.setAttribute('aria-label', 'السابق'); next.setAttribute('aria-label', 'التالي');
+    out.push(el('div', { class: 'calnav' }, [prev, el('b', { text: title }), next, btn('اليوم', function () { calSet({ sel: today() }); }, 'small')]));
+    var pick = function (d, inner, cls, label) {
+      var b = el('button', { type: 'button', class: 'cday ' + (cls || ''), 'aria-pressed': String(d === c.sel), onclick: function () { calSet({ sel: d }); } }, inner);
+      b.setAttribute('aria-label', label || longDay(d)); return b;
+    };
+    var count = function (d) { return calItems(all, d).length; };
+    if (c.view === 'month') {
+      var y = +c.sel.slice(0, 4), m = +c.sel.slice(5, 7), first = new Date(y, m - 1, 1, 12).getDay(), dim = new Date(y, m, 0).getDate();
+      var cells = WD.map(function (n) { return el('span', { class: 'wd', text: n.slice(0, 3) }); });
+      for (var i = 0; i < first; i++) cells.push(el('span', { class: 'blank' }));
+      for (var dd = 1; dd <= dim; dd++) {
+        var ds = c.sel.slice(0, 8) + (dd < 10 ? '0' : '') + dd, n = count(ds);
+        cells.push(pick(ds, [el('span', { text: String(dd) }), n ? el('i', { class: 'dotn' }) : null], ds === today() ? 'istoday' : ''));
+      }
+      out.push(el('div', { class: 'calgrid' }, cells));
+    } else if (c.view === 'week') {
+      var ws2 = O.addDays(c.sel, -calDate(c.sel).getDay()), strip = [];
+      for (var k = 0; k < 7; k++) {
+        var d2 = O.addDays(ws2, k), n2 = count(d2);
+        strip.push(pick(d2, [el('small', { text: WD[k] }), el('span', { text: String(+d2.slice(8)) }), n2 ? el('i', { class: 'dotn' }) : null], d2 === today() ? 'istoday' : ''));
+      }
+      out.push(el('div', { class: 'calstrip' }, strip));
+    }
+    var items = calItems(all, c.sel);
+    if (c.view !== 'day') {
+      out.push(el('h2', { text: longDay(c.sel) + (items.length ? ' (' + items.length + ')' : '') }));
+      out.push(items.length ? el('ul', {}, items.map(row)) : empty('لا شيء في هذا اليوم.'));
+      return out;
+    }
+    /* عرض اليوم: جدول زمني بالساعات */
+    var untimed = items.filter(function (x) { return !x.time; }), timed = items.filter(function (x) { return x.time; });
+    if (untimed.length) out.push(el('h2', { text: 'بدون وقت (' + untimed.length + ')' }), el('ul', {}, untimed.map(row)));
+    var nowH = new Date().getHours(), isToday = c.sel === today(), rows = [];
+    for (var h = 6; h <= 23; h++) {
+      var here = timed.filter(function (x) { var hh = +x.time.slice(0, 2); return hh === h || (h === 6 && hh < 6); });
+      rows.push(el('li', { class: 'hr' + (isToday && nowH === h ? ' now' : '') }, [el('span', { class: 'hh', text: (h < 10 ? '0' : '') + h + ':00' }), el('div', { class: 'hc' }, here.length ? [el('ul', {}, here.map(row))] : [])]));
+    }
+    out.push(el('ul', { class: 'tl' }, rows));
+    if (!items.length) out.push(empty('لا شيء في هذا اليوم.'));
+    return out;
+  }
   function render(force) {
     if (S.editing && !force && $('et')) return;
     renderTabs(); updateForm();
@@ -983,9 +1081,7 @@ try{var l=document.createElement('link');l.rel='apple-touch-icon';l.setAttribute
       out = [].concat(section('المفتوحة', tasks.filter(function (x) { return x.status !== 'done'; })), section('المكتملة', tasks.filter(function (x) { return x.status === 'done'; })));
       if (!out.length) out = [empty('لا توجد مهام. اضغط + لإضافة مهمة.')];
     } else if (S.tab === 'event') {
-      var ev = all.filter(function (x) { return x.kind === 'event' || (x.kind === 'task' && x.date && x.status !== 'done'); }).sort(O.byWhen);
-      out = [].concat(section('القادم', ev.filter(function (x) { return x.date >= today(); })), section('السابق', ev.filter(function (x) { return x.date < today(); }).reverse()));
-      if (!out.length) out = [empty('لا توجد مواعيد. اضغط + واختر «موعد».')];
+      out = calView(all);
     } else if (S.tab === 'goals') {
       var goals = all.filter(function (g) { return g.kind === 'goal'; }).sort(O.byWhen);
       var projs = all.filter(function (p) { return p.kind === 'project'; }).sort(O.byWhen);
@@ -1121,7 +1217,7 @@ try{var l=document.createElement('link');l.rel='apple-touch-icon';l.setAttribute
   function openSheet(mode) {
     S.mode = mode || 'add';
     S.kind = { task: 'task', event: 'event', goals: 'project', money: 'expense' }[S.tab] || 'inbox';
-    if (DATED.indexOf(S.kind) !== -1 && !$('date').value) $('date').value = today();
+    if (DATED.indexOf(S.kind) !== -1 && !$('date').value) $('date').value = S.tab === 'event' ? S.cal.sel : today();
     vabort(); $('sheet').hidden = $('scrim').hidden = false; syncComposer(); $('toast').className = 'top';
     $('mode').hidden = !sample;
     updateForm(); showMode();
