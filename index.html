@@ -239,7 +239,7 @@ try{var l=document.createElement('link');l.rel='apple-touch-icon';l.setAttribute
   <textarea id="backup" dir="ltr" rows="5" placeholder="لاستعادة نسخة: الصق نصها هنا أو اختر الملف" aria-label="نص النسخة الاحتياطية" style="margin-top:8px"></textarea>
   <div class="row" style="margin-top:8px"><input type="file" id="file" accept=".json,application/json" aria-label="ملف النسخة"><button type="button" id="import">استورد</button></div>
   <h2>في هذه النسخة</h2>
-  <p class="note"><b>OSAI 0.12</b> · لا توجد تنبيهات أو منبهات بعد: الموعد يظهر في الصفحة ولا يرنّ. القرآن والتعلّم لم يُبنَيا بعد. الإملاء الصوتي في الصفحة الرئيسية.</p>
+  <p class="note"><b>OSAI 0.13</b> · لا توجد تنبيهات أو منبهات بعد: الموعد يظهر في الصفحة ولا يرنّ. القرآن والتعلّم لم يُبنَيا بعد. الإملاء الصوتي في الصفحة الرئيسية.</p>
 </section>
 <form class="composer" id="composer" autocomplete="off">
   <input type="text" id="cmp" dir="auto" enterkeyhint="send" placeholder="اكتب أو تحدث…" aria-label="إدخال سريع">
@@ -914,7 +914,8 @@ try{var l=document.createElement('link');l.rel='apple-touch-icon';l.setAttribute
     more: '<circle cx="5.5" cy="12" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="18.5" cy="12" r="1.4"/>',
     inbox: '<path d="M3 13l3-8h12l3 8v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M3 13h5l1 3h6l1-3h5"/>',
     ok: '<circle cx="12" cy="12" r="10"/><path d="M7.5 12.5l3 3 6-7"/>',
-    alert: '<circle cx="12" cy="12" r="10"/><path d="M12 7v6M12 16.5v.5"/>'
+    alert: '<circle cx="12" cy="12" r="10"/><path d="M12 7v6M12 16.5v.5"/>',
+    news: '<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 9h8M8 13h8M8 16.5h5"/>'
   };
   function icon(name, size) {
     var t = document.createElement('template');
@@ -933,7 +934,7 @@ try{var l=document.createElement('link');l.rel='apple-touch-icon';l.setAttribute
         [icon(t[0], 22), el('span', { class: 'lbl', text: t[1] }), t[0] === 'more' && n ? el('span', { class: 'badge', text: String(n) }) : null]);
     }));
   }
-  var HOME_W = [['summary', 'ملخص اليوم'], ['tiles', 'بطاقات الأقسام'], ['overdue', 'المتأخرة'], ['today', 'اليوم'], ['upcoming', 'خلال 7 أيام'], ['bills', 'الالتزامات القريبة'], ['goals', 'الأهداف'], ['open', 'مهام بلا تاريخ']];
+  var HOME_W = [['summary', 'ملخص اليوم'], ['tiles', 'بطاقات الأقسام'], ['news', 'الأخبار'], ['overdue', 'المتأخرة'], ['today', 'اليوم'], ['upcoming', 'خلال 7 أيام'], ['bills', 'الالتزامات القريبة'], ['goals', 'الأهداف'], ['open', 'مهام بلا تاريخ']];
   function homeCfg() {
     var c = {}; try { c = JSON.parse(lsGet('osai:home') || '{}') || {}; } catch (e) {}
     var keys = HOME_W.map(function (w) { return w[0]; });
@@ -1074,6 +1075,7 @@ try{var l=document.createElement('link');l.rel='apple-touch-icon';l.setAttribute
       var W = {
         summary: function () { return hero; },
         tiles: function () { return mods; },
+        news: function () { return newsHome(); },
         overdue: function () { return section('متأخرة', d.overdue, 'warn'); },
         today: function () { return section('اليوم', d.today); },
         upcoming: function () { return section('خلال 7 أيام', d.upcoming); },
@@ -1190,6 +1192,21 @@ try{var l=document.createElement('link');l.rel='apple-touch-icon';l.setAttribute
     })));
     else if (!newsBusy) out.push(empty('اضغط «تحديث» لجلب الأخبار.'));
     return out;
+  }
+
+
+  function newsHome() {
+    var head = el('div', { class: 'calnav' }, [el('h2', { text: 'الأخبار', style: 'flex:1;margin:0' }), btn('الكل', function () { go('news'); })]);
+    var all = [];
+    NEWS.forEach(function (n) { var c = newsCache(n[0]); if (c && c.items) c.items.slice(0, 2).forEach(function (x) { all.push({ x: x, cat: n[1], at: c.at }); }); });
+    if (!newsUrl()) return [head, el('button', { type: 'button', class: 'mod wide', onclick: function () { go('news'); } }, [el('span', { class: 'modic' }, [icon('news', 22)]), el('span', { class: 'modn', text: 'الأخبار' }), el('span', { class: 'modc', text: 'تحتاج تفعيل الوسيط من الإعدادات' })])];
+    if (!all.length) return [head, el('button', { type: 'button', class: 'mod wide', onclick: function () { go('news'); } }, [el('span', { class: 'modic' }, [icon('news', 22)]), el('span', { class: 'modn', text: 'افتح الأخبار' }), el('span', { class: 'modc', text: 'لم تُحدَّث بعد' })])];
+    all.sort(function (a, b) { return (b.x.at || 0) - (a.x.at || 0); });
+    return [head, el('ul', { class: 'news' }, all.slice(0, 4).map(function (r) {
+      return el('li', {}, [el('div', { class: 'main' }, [
+        el('a', { href: r.x.link || '#', target: '_blank', rel: 'noopener noreferrer', dir: 'auto', class: 'title', text: r.x.title }),
+        el('div', { class: 'meta' }, [el('span', { text: r.cat }), el('span', { text: r.x.src || 'مصدر غير محدد' }), el('span', { text: ago(r.x.at || r.at) })])])]);
+    }))];
   }
 
   /* ---------- المساعد ---------- */
