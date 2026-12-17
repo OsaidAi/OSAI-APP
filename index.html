@@ -184,6 +184,8 @@ li{border-bottom-color:var(--line)}
 .calnav b{min-width:0}
 .composer .send{background:var(--accent);border:0;color:#fff}
 .composer .send svg{fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.news a.title{color:inherit;text-decoration:none;display:block}
+.chips{margin-bottom:12px}
 </style>
 </head>
 <body>
@@ -226,6 +228,8 @@ try{var l=document.createElement('link');l.rel='apple-touch-icon';l.setAttribute
     <select id="hijriShift"><option value="-2">−2</option><option value="-1">−1</option><option value="0" selected>0</option><option value="1">+1</option><option value="2">+2</option></select></label></div>
   <h2>العملة</h2>
   <div class="row"><input type="text" id="cur" dir="auto" aria-label="رمز العملة" style="width:110px"></div>
+  <h2>الأخبار</h2>
+  <div class="row"><input type="url" id="newsUrl" dir="ltr" placeholder="https://…workers.dev" aria-label="رابط وسيط الأخبار"></div>
   <h2>ما يظهر في الرئيسية</h2>
   <div id="homeCfg"></div>
   <h2>سلوك المساعد</h2>
@@ -235,7 +239,7 @@ try{var l=document.createElement('link');l.rel='apple-touch-icon';l.setAttribute
   <textarea id="backup" dir="ltr" rows="5" placeholder="لاستعادة نسخة: الصق نصها هنا أو اختر الملف" aria-label="نص النسخة الاحتياطية" style="margin-top:8px"></textarea>
   <div class="row" style="margin-top:8px"><input type="file" id="file" accept=".json,application/json" aria-label="ملف النسخة"><button type="button" id="import">استورد</button></div>
   <h2>في هذه النسخة</h2>
-  <p class="note"><b>OSAI 0.11</b> · لا توجد تنبيهات أو منبهات بعد: الموعد يظهر في الصفحة ولا يرنّ. القرآن والتعلّم لم يُبنَيا بعد. الإملاء الصوتي في الصفحة الرئيسية.</p>
+  <p class="note"><b>OSAI 0.12</b> · لا توجد تنبيهات أو منبهات بعد: الموعد يظهر في الصفحة ولا يرنّ. القرآن والتعلّم لم يُبنَيا بعد. الإملاء الصوتي في الصفحة الرئيسية.</p>
 </section>
 <form class="composer" id="composer" autocomplete="off">
   <input type="text" id="cmp" dir="auto" enterkeyhint="send" placeholder="اكتب أو تحدث…" aria-label="إدخال سريع">
@@ -660,7 +664,7 @@ try{var l=document.createElement('link');l.rel='apple-touch-icon';l.setAttribute
   var S = { items: {}, log: [], tab: 'today', kind: 'inbox', q: '', ready: false, pending: [], editing: null, open: null, mode: 'add', month: O.ymd(new Date()).slice(0, 7), cal: { view: 'month', sel: O.ymd(new Date()) } };
   var store = null, sample = null, downloads = null, ctl = null, toastTimer;
   var TABS = [['today', 'اليوم'], ['task', 'المهام'], ['event', 'التقويم'], ['goals', 'الأهداف'], ['money', 'المال'], ['more', 'المزيد']];
-  var MORE = ['inbox', 'log', 'trash', 'settings'];
+  var MORE = ['news', 'inbox', 'log', 'trash', 'settings'];
   var STATUS = { new: 'جديدة', doing: 'قيد التنفيذ', done: 'مكتملة', deferred: 'مؤجلة' };
   var STATUS_M = { new: 'جديد', doing: 'قيد التنفيذ', done: 'مكتمل', deferred: 'مؤجل' };
   var KIND = { inbox: 'وارد', task: 'مهمة', event: 'موعد', goal: 'هدف', project: 'مشروع', expense: 'مصروف', income: 'دخل', bill: 'التزام', budget: 'ميزانية' };
@@ -791,6 +795,7 @@ try{var l=document.createElement('link');l.rel='apple-touch-icon';l.setAttribute
     catch (e) { $('hijri').textContent = ''; }
   }
   function go(tab) {
+    if (tab === 'news' && newsUrl() && (!newsCache(newsCat) || Date.now() - newsCache(newsCat).at > 1800000)) setTimeout(function () { newsLoad(newsCat); }, 0);
     S.tab = tab; S.editing = null; S.open = null; S.q = ''; $('search').value = '';
     render(true); window.scrollTo(0, 0);
   }
@@ -1117,9 +1122,11 @@ try{var l=document.createElement('link');l.rel='apple-touch-icon';l.setAttribute
       if (!txs.length && !bills.length && !budgets.length) out.push(empty('لا توجد معاملات في هذا الشهر. اضغط + لتسجيل مصروف أو دخل.'));
     } else if (S.tab === 'more') {
       var n = inboxCount();
-      out = [el('ul', { class: 'menu' }, [['inbox', 'الوارد', n], ['log', 'السجل'], ['trash', 'المحذوفات'], ['settings', 'الإعدادات']].map(function (m) {
+      out = [el('ul', { class: 'menu' }, [['news', 'الأخبار'], ['inbox', 'الوارد', n], ['log', 'السجل'], ['trash', 'المحذوفات'], ['settings', 'الإعدادات']].map(function (m) {
         return el('li', {}, [el('button', { type: 'button', class: 'menurow', onclick: function () { go(m[0]); } }, [el('span', { text: m[1] }), m[2] ? el('span', { class: 'badge', text: String(m[2]) }) : null])]);
       }))];
+    } else if (S.tab === 'news') {
+      out = newsView();
     } else if (S.tab === 'inbox') {
       out = section('بانتظار قرارك', all.filter(function (x) { return x.kind === 'inbox'; }).sort(O.byWhen));
       if (!out.length) out = [empty('الوارد فارغ')];
@@ -1134,6 +1141,55 @@ try{var l=document.createElement('link');l.rel='apple-touch-icon';l.setAttribute
       }))] : [empty('لا توجد إجراءات بعد')];
     }
     $('view').replaceChildren.apply($('view'), out);
+  }
+
+
+  /* ---------- الأخبار (RSS عبر وسيط Cloudflare) ---------- */
+  var NEWS = [['sports', 'الرياضة'], ['markets', 'الأسواق'], ['world', 'العالم'], ['tech', 'التقنية'], ['games', 'الألعاب'], ['health', 'الصحة'], ['trends', 'الترند']];
+  var newsCat = 'sports', newsBusy = false, newsErr = '';
+  function newsUrl() { var u = (lsGet('osai:newsurl') || '').trim(); return /^https:\/\//.test(u) ? u.replace(/\/+$/, '') : ''; }
+  function newsCache(c) { try { return JSON.parse(lsGet('osai:news:' + c) || 'null'); } catch (e) { return null; } }
+  function parseFeed(xml) {
+    var d = new DOMParser().parseFromString(xml, 'application/xml');
+    if (d.getElementsByTagName('parsererror').length) throw new Error('bad');
+    var t = function (n, k) { var e = n.getElementsByTagName(k)[0]; return e ? (e.textContent || '').trim() : ''; };
+    return Array.prototype.slice.call(d.getElementsByTagName('item'), 0, 15).map(function (n) {
+      var src = t(n, 'source'), title = t(n, 'title');
+      if (src && title.slice(-src.length - 3) === ' - ' + src) title = title.slice(0, -src.length - 3);
+      var link = t(n, 'link'), ts = Date.parse(t(n, 'pubDate'));
+      return { title: title, link: /^https:\/\//.test(link) ? link : '', src: src, at: isNaN(ts) ? 0 : ts };
+    }).filter(function (x) { return x.title; });
+  }
+  function newsLoad(c) {
+    var base = newsUrl(); if (!base || newsBusy) return;
+    newsBusy = true; newsErr = ''; render(true);
+    fetch(base + '/?c=' + encodeURIComponent(c)).then(function (r) { if (!r.ok) throw new Error(String(r.status)); return r.text(); })
+      .then(function (x) { lsSet('osai:news:' + c, JSON.stringify({ at: Date.now(), items: parseFeed(x) })); })
+      .catch(function () { newsErr = 'تعذّر تحديث الأخبار. المعروض أدناه (إن وُجد) من آخر تحديث ناجح.'; })
+      .then(function () { newsBusy = false; if (S.tab === 'news') render(true); });
+  }
+  function ago(ts) {
+    var m = Math.round((Date.now() - ts) / 60000);
+    return m < 1 ? 'الآن' : m < 60 ? 'قبل ' + m + ' د' : m < 1440 ? 'قبل ' + Math.round(m / 60) + ' س' : 'قبل ' + Math.round(m / 1440) + ' يوم';
+  }
+  function newsView() {
+    var out = [], base = newsUrl(), c = newsCat, cache = newsCache(c);
+    out.push(el('div', { class: 'chips' }, NEWS.map(function (n) {
+      return el('button', { type: 'button', 'aria-pressed': String(n[0] === c), onclick: function () { newsCat = n[0]; render(true); if (newsUrl() && (!newsCache(n[0]) || Date.now() - newsCache(n[0]).at > 1800000)) newsLoad(n[0]); } }, [document.createTextNode(n[1])]);
+    })));
+    if (!base) { out.push(empty('الأخبار تحتاج وسيط Cloudflare. افتح الإعدادات وألصق رابط الوسيط في خانة «الأخبار».')); return out; }
+    var stale = cache && Date.now() - cache.at > 10800000;
+    out.push(el('div', { class: 'calnav' }, [
+      el('small', { class: 'meta', text: newsBusy ? 'جارٍ التحديث…' : cache ? 'آخر تحديث ' + ago(cache.at) + (stale ? ' · قديم' : '') : 'لم تُحدَّث بعد' }),
+      btn('تحديث', function () { newsLoad(c); })
+    ]));
+    if (newsErr) out.push(el('p', { class: 'empty', text: newsErr }));
+    if (cache && cache.items.length) out.push(el('ul', { class: 'news' }, cache.items.map(function (x) {
+      var main = x.link ? el('a', { href: x.link, target: '_blank', rel: 'noopener noreferrer', dir: 'auto', class: 'title', text: x.title }) : el('span', { class: 'title', dir: 'auto', text: x.title });
+      return el('li', {}, [el('div', { class: 'main' }, [main, el('div', { class: 'meta' }, [el('span', { text: x.src || 'مصدر غير محدد' }), x.at ? el('span', { text: ago(x.at) }) : null])])]);
+    })));
+    else if (!newsBusy) out.push(empty('اضغط «تحديث» لجلب الأخبار.'));
+    return out;
   }
 
   /* ---------- المساعد ---------- */
@@ -1301,7 +1357,12 @@ try{var l=document.createElement('link');l.rel='apple-touch-icon';l.setAttribute
       $('cmp').value = join(join(vbase, vfin), interim.trim());
     };
     r.onerror = function (e) { if (rec === r) { clearTimeout(vtimer); rec = null; vui(false); if (e.error !== 'aborted') toast(V_ERR[e.error] || 'تعذّر الإملاء.'); } };
-    r.onend = function () { vend(r, true); };
+    var heard = false, t0 = Date.now(); r.onaudiostart = r.onspeechstart = function () { heard = true; };
+    r.onend = function () {
+      var empty = rec === r && !$('cmp').value.trim() && !heard && Date.now() - t0 < 6000;
+      vend(r, true);
+      if (empty) { toast('ما التقط التطبيق صوتك. على الآيفون اضغط مايك لوحة المفاتيح داخل الخانة.'); try { $('cmp').focus(); } catch (e) {} }
+    };
     rec = r;
     try { r.start(); vui(true); } catch (e) { rec = null; vui(false); toast('تعذّر تشغيل الميكروفون.'); }
   }
@@ -1335,6 +1396,8 @@ try{var l=document.createElement('link');l.rel='apple-touch-icon';l.setAttribute
     if (downloads) downloads.save({ filename: 'osai-money-' + today() + '.csv', data: text }).then(function () { toast('حُفظ الملف'); }, function () { toast('لم يُحفظ الملف. انسخ النص بدلًا منه.'); });
     else toast('انسخ النص من الخانة أدناه');
   });
+  $('newsUrl').value = lsGet('osai:newsurl') || '';
+  $('newsUrl').addEventListener('change', function () { lsSet('osai:newsurl', $('newsUrl').value.trim()); });
   $('cur').value = lsGet('osai:cur') || 'ر.س';
   $('cur').addEventListener('change', function () { lsSet('osai:cur', $('cur').value.trim()); render(true); });
   $('copy').addEventListener('click', function () {
