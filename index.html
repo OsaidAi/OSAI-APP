@@ -45,6 +45,21 @@ button:disabled{opacity:.45;cursor:default}
 .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .row label{font-size:13px;color:var(--muted);display:flex;gap:6px;align-items:center}
 .spacer{flex:1}
+.mail li.unread .title{font-weight:700}
+.mail .snip{display:block;color:var(--muted);font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
+.body{white-space:pre-wrap;word-break:break-word;line-height:1.7;margin-top:8px;font-size:15px}
+details summary{cursor:pointer;color:var(--muted);font-size:13px;margin-top:6px}
+.kw{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 10px}
+.kw span{border:1px solid var(--line);border-radius:14px;padding:2px 10px;font-size:13px}
+.kw.ok span{border-color:var(--ok)}
+.kw.warn span{border-color:var(--warn);color:var(--warn)}
+h3{font-size:14px;margin:12px 0 4px;color:var(--muted)}
+.joblinks{margin:4px 0}
+a.small{display:inline-flex;align-items:center;border:1px solid var(--line);border-radius:10px;padding:6px 12px;color:inherit;text-decoration:none;font-size:14px;min-height:36px;box-sizing:border-box}
+.meta a{color:var(--accent)}
+.dot.k-job{background:#c9a227}
+button.ghost{border:0;background:none;font-size:20px;min-height:36px;padding:0 10px;color:var(--muted)}
+h2.muted{opacity:.7}
 #search{width:100%;margin-bottom:6px}
 .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(104px,1fr));gap:8px;margin:6px 0 4px}
 .stat{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 12px;text-align:start;display:block;min-height:0}
@@ -239,7 +254,7 @@ try{var l=document.createElement('link');l.rel='apple-touch-icon';l.setAttribute
   <textarea id="backup" dir="ltr" rows="5" placeholder="لاستعادة نسخة: الصق نصها هنا أو اختر الملف" aria-label="نص النسخة الاحتياطية" style="margin-top:8px"></textarea>
   <div class="row" style="margin-top:8px"><input type="file" id="file" accept=".json,application/json" aria-label="ملف النسخة"><button type="button" id="import">استورد</button></div>
   <h2>في هذه النسخة</h2>
-  <p class="note"><b>OSAI 0.13</b> · لا توجد تنبيهات أو منبهات بعد: الموعد يظهر في الصفحة ولا يرنّ. القرآن والتعلّم لم يُبنَيا بعد. الإملاء الصوتي في الصفحة الرئيسية.</p>
+  <p class="note"><b>OSAI 0.14</b> · لا توجد تنبيهات أو منبهات بعد: الموعد يظهر في الصفحة ولا يرنّ. القرآن والتعلّم لم يُبنَيا بعد. الإملاء الصوتي في الصفحة الرئيسية.</p>
 </section>
 <form class="composer" id="composer" autocomplete="off">
   <input type="text" id="cmp" dir="auto" enterkeyhint="send" placeholder="اكتب أو تحدث…" aria-label="إدخال سريع">
@@ -296,7 +311,10 @@ try{var l=document.createElement('link');l.rel='apple-touch-icon';l.setAttribute
   var STRUCT = ['goal', 'project'];
   var MONEY = ['expense', 'income', 'bill', 'budget'];
   var PARENTED = ['task', 'project', 'expense', 'income'];
-  var ALL = KINDS.concat(STRUCT, MONEY);
+  var JOBS = ['job', 'cv'];
+  var STAGES = ['saved', 'applied', 'interview', 'offer', 'rejected'];
+  var COUNTRIES = ['SA', 'AE', 'QA', 'OT'];
+  var ALL = KINDS.concat(STRUCT, MONEY, JOBS);
   function validId(s) { return typeof s === 'string' && /^[A-Za-z0-9_-]{1,64}$/.test(s); }
 
   function normalize(s) {
@@ -308,7 +326,7 @@ try{var l=document.createElement('link');l.rel='apple-touch-icon';l.setAttribute
       .toLowerCase().replace(/\s+/g, ' ').trim();
   }
   function matches(item, q) {
-    var hay = normalize(item.title + ' ' + (item.date || '') + ' ' + (item.time || '') + ' ' + (item.category || '') + ' ' + (item.amount || ''));
+    var hay = normalize(item.title + ' ' + (item.company || '') + ' ' + (item.date || '') + ' ' + (item.time || '') + ' ' + (item.category || '') + ' ' + (item.amount || ''));
     return normalize(q).split(' ').every(function (t) { return hay.indexOf(t) !== -1; });
   }
   function pad(n) { return (n < 10 ? '0' : '') + n; }
@@ -379,6 +397,8 @@ try{var l=document.createElement('link');l.rel='apple-touch-icon';l.setAttribute
     rows.forEach(function (x) { lines.push([x.date, x.kind, x.amount, x.category || '', x.title, titleOf(items, x.parent) || ''].map(csvCell).join(',')); });
     return '\ufeff' + lines.join('\n');
   }
+  function validLink(s) { return typeof s === 'string' && s.length <= 2000 && /^https:\/\/[^\s<>"]+$/.test(s); }
+  function longText(s, max) { return String(s == null ? '' : s).replace(/\r\n?/g, '\n').replace(/[ \t]+\n/g, '\n').replace(/\n{4,}/g, '\n\n\n').trim().slice(0, max); }
   function cleanTitle(s) { return String(s == null ? '' : s).replace(/\s+/g, ' ').trim().slice(0, 500); }
 
   /* لا يُفرض تاريخ أو وقت؛ الموعد وحده يحتاج تاريخًا. */
@@ -399,6 +419,20 @@ try{var l=document.createElement('link');l.rel='apple-touch-icon';l.setAttribute
       parent: PARENTED.indexOf(kind) !== -1 && validId(f.parent) && f.parent !== id ? f.parent : null,
       status: 'new', deleted: false, created: now, updated: now };
     if (kind === 'inbox' && KINDS.indexOf(f.suggest) > 0) item.suggest = f.suggest;
+    if (validLink(f.link)) item.link = f.link;
+    if (kind === 'job') {
+      item.company = cleanTitle(f.company).slice(0, 120) || null;
+      item.country = COUNTRIES.indexOf(f.country) !== -1 ? f.country : 'SA';
+      item.stage = STAGES.indexOf(f.stage) !== -1 ? f.stage : 'saved';
+      item.desc = longText(f.desc, 12000);
+      item.history = (Array.isArray(f.history) ? f.history : []).filter(function (h) {
+        return h && STAGES.indexOf(h.stage) !== -1 && typeof h.at === 'string' && h.at.length <= 40;
+      }).slice(-60).map(function (h) { return { stage: h.stage, at: h.at }; });
+      item.threads = (Array.isArray(f.threads) ? f.threads : []).filter(function (t) {
+        return t && typeof t.id === 'string' && /^[A-Za-z0-9]{1,40}$/.test(t.id);
+      }).slice(-20).map(function (t) { return { id: t.id, subject: cleanTitle(t.subject).slice(0, 200) }; });
+    }
+    if (kind === 'cv') item.text = longText(f.text, 30000);
     if (money) {
       item.amount = amount;
       item.category = cleanTitle(f.category).slice(0, 40) || null;
@@ -648,7 +682,73 @@ try{var l=document.createElement('link');l.rel='apple-touch-icon';l.setAttribute
     return res;
   }
 
-  var api = { parseCommand: parseCommand, MONEY: MONEY, parseAmount: parseAmount, addMonths: addMonths, summary: summary, budgetStatus: budgetStatus,
+
+  /* ---------- الوظائف: مطابقة السيرة بالإعلان (بدون API) ---------- */
+  var STOP = ('the and for with need we you your our are will this that from have has can able who all any per job role work team years year experience '
+    + 'including include such using use other must should within strong good excellent knowledge skills skill ability required requirements preferred plus '
+    + 'about into across based new more etc they their them his her its not but also well one two three over than may like what when where which '
+    + 'في من على الى عن مع او و ثم ان كان تكون يكون هذا هذه ذلك التي الذي الذين لدى لدي عند كل اي غير بين حتى قد ما لا نحن انت سنوات سنه خبره '
+    + 'مهارات مهاره القدره العمل وظيفه مطلوب يفضل المرشح الشركه فريق جيد ممتاز').split(' ');
+  var SHORT_OK = ['ai', 'ml', 'bi', 'qa', 'ui', 'ux', 'hr', 'it', 'pm', 'c#', 'r', 'go', 'js', 'ts', 'qs', 'bim', 'plc', 'sql', 'aws', 'erp', 'sap', 'crm', 'cad', 'hse', 'ehs', 'kpi'];
+  function tokens(text) {
+    return normalize(text).split(/[^a-z0-9#+\u0621-\u064a]+/).filter(function (w) {
+      if (!w || /^\d+$/.test(w)) return false;
+      if (SHORT_OK.indexOf(w) !== -1) return true;
+      return w.length >= 3 && STOP.indexOf(w) === -1;
+    });
+  }
+  function stripAl(w) { return /^(ال|وال|بال|لل)[\u0621-\u064a]{3,}/.test(w) ? w.replace(/^(وال|بال|ال|لل)/, '') : w; }
+  /* أهم كلمات الإعلان (الأكثر تكرارًا) وما يقابلها في السيرة. */
+  function jobMatch(cv, desc, max) {
+    var dt = tokens(desc), cvn = ' ' + tokens(cv).map(stripAl).join(' ') + ' ';
+    if (!dt.length || cvn.length < 3) return null;
+    var freq = {}, first = {}, keys = [];
+    dt.forEach(function (w, i) { var k = stripAl(w); if (!freq[k]) { freq[k] = 0; first[k] = i; keys.push(k); } freq[k]++; });
+    keys.sort(function (a, b) { return freq[b] - freq[a] || first[a] - first[b]; });
+    keys = keys.slice(0, max || 30);
+    var have = keys.filter(function (k) { return cvn.indexOf(' ' + k + ' ') !== -1 || (k.length >= 5 && cvn.indexOf(k) !== -1); });
+    var missing = keys.filter(function (k) { return have.indexOf(k) === -1; });
+    return { score: Math.round(have.length * 100 / keys.length), have: have, missing: missing };
+  }
+  var COUNTRY_INFO = {
+    SA: { ar: 'السعودية', en: 'Saudi Arabia', indeed: 'sa', bayt: 'saudi-arabia' },
+    AE: { ar: 'الإمارات', en: 'United Arab Emirates', indeed: 'ae', bayt: 'uae' },
+    QA: { ar: 'قطر', en: 'Qatar', indeed: 'qa', bayt: 'qatar' }
+  };
+  /* روابط بحث جاهزة في المواقع نفسها؛ OSAI لا يقدّم ولا يسحب بيانات. */
+  function jobLinks(title, code) {
+    var c = COUNTRY_INFO[code], q = cleanTitle(title).slice(0, 100);
+    if (!c || !q) return [];
+    var e = encodeURIComponent(q), slug = encodeURIComponent(q.toLowerCase().replace(/\s+/g, '-'));
+    return [
+      { name: 'LinkedIn', url: 'https://www.linkedin.com/jobs/search/?keywords=' + e + '&location=' + encodeURIComponent(c.en) + '&f_TPR=r604800' },
+      { name: 'Indeed', url: 'https://' + c.indeed + '.indeed.com/jobs?q=' + e + '&fromage=7' },
+      { name: 'Bayt', url: 'https://www.bayt.com/en/' + c.bayt + '/jobs/' + slug + '-jobs/' },
+      { name: 'Google', url: 'https://www.google.com/search?ibp=htl;jobs&q=' + encodeURIComponent(q + ' jobs ' + c.en) }
+    ];
+  }
+
+  /* ---------- البريد: مسودة بصيغة RFC 2822 (لا إرسال من OSAI) ---------- */
+  function oneLine(s, max) { return String(s == null ? '' : s).replace(/[\r\n]+/g, ' ').trim().slice(0, max || 998); }
+  function b64(s) { return btoa(unescape(encodeURIComponent(s))); }
+  function b64url(s) { return b64(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
+  function encWord(s) { return /^[\x20-\x7e]*$/.test(s) ? s : '=?UTF-8?B?' + b64(s) + '?='; }
+  function validEmails(s) {
+    var list = oneLine(s, 2000).split(/[,;]+/).map(function (x) { return x.trim(); }).filter(Boolean);
+    return list.length && list.every(function (x) { return /^(?:[^<>@\s]*<)?[^<>@\s]+@[^<>@\s]+\.[^<>@\s]+>?$/.test(x); }) ? list.join(', ') : null;
+  }
+  function draftRaw(d) {
+    var to = validEmails(d.to);
+    if (!to) throw new Error('اكتب بريد المستلم بشكل صحيح');
+    var body = longText(d.body, 50000);
+    if (!body) throw new Error('اكتب نص الرسالة');
+    var h = ['To: ' + to, 'Subject: ' + encWord(oneLine(d.subject, 300)), 'MIME-Version: 1.0', 'Content-Type: text/plain; charset=UTF-8', 'Content-Transfer-Encoding: base64'];
+    var ref = oneLine(d.inReplyTo, 500);
+    if (/^<[^<>\s]+>$/.test(ref)) { h.push('In-Reply-To: ' + ref); h.push('References: ' + (/^(<[^<>\s]+>\s*)+$/.test(oneLine(d.references, 4000)) ? oneLine(d.references, 4000) + ' ' : '') + ref); }
+    var enc = b64(body.replace(/\n/g, '\r\n')).replace(/.{76}/g, '$&\r\n');
+    return b64url(h.join('\r\n') + '\r\n\r\n' + enc);
+  }
+  var api = { STAGES: STAGES, JOBS: JOBS, COUNTRY_INFO: COUNTRY_INFO, jobMatch: jobMatch, jobLinks: jobLinks, draftRaw: draftRaw, validLink: validLink, longText: longText, tokens: tokens, parseCommand: parseCommand, MONEY: MONEY, parseAmount: parseAmount, addMonths: addMonths, summary: summary, budgetStatus: budgetStatus,
     upcomingBills: upcomingBills, payBill: payBill, toCsv: toCsv, progress: progress, parents: parents, titleOf: titleOf, STATUSES: STATUSES, normalize: normalize, matches: matches, ymd: ymd, addDays: addDays,
     validDate: validDate, validTime: validTime, makeItem: makeItem, convert: convert, apply: apply,
     invert: invert, trimLog: trimLog, live: live, byWhen: byWhen, dashboard: dashboard, plan: plan,
@@ -664,10 +764,10 @@ try{var l=document.createElement('link');l.rel='apple-touch-icon';l.setAttribute
   var S = { items: {}, log: [], tab: 'today', kind: 'inbox', q: '', ready: false, pending: [], editing: null, open: null, mode: 'add', month: O.ymd(new Date()).slice(0, 7), cal: { view: 'month', sel: O.ymd(new Date()) } };
   var store = null, sample = null, downloads = null, ctl = null, toastTimer;
   var TABS = [['today', 'اليوم'], ['task', 'المهام'], ['event', 'التقويم'], ['goals', 'الأهداف'], ['money', 'المال'], ['more', 'المزيد']];
-  var MORE = ['news', 'inbox', 'log', 'trash', 'settings'];
+  var MORE = ['news', 'mail', 'jobs', 'inbox', 'log', 'trash', 'settings'];
   var STATUS = { new: 'جديدة', doing: 'قيد التنفيذ', done: 'مكتملة', deferred: 'مؤجلة' };
   var STATUS_M = { new: 'جديد', doing: 'قيد التنفيذ', done: 'مكتمل', deferred: 'مؤجل' };
-  var KIND = { inbox: 'وارد', task: 'مهمة', event: 'موعد', goal: 'هدف', project: 'مشروع', expense: 'مصروف', income: 'دخل', bill: 'التزام', budget: 'ميزانية' };
+  var KIND = { inbox: 'وارد', task: 'مهمة', event: 'موعد', goal: 'هدف', project: 'مشروع', expense: 'مصروف', income: 'دخل', bill: 'التزام', budget: 'ميزانية', job: 'وظيفة', cv: 'السيرة' };
   var MONEY = O.MONEY;
   var PARENT_AS = { task: 'task', project: 'project', expense: 'task', income: 'task' };
   var DEFAULT_CATS = ['طعام', 'مواصلات', 'فواتير', 'تسوق', 'صحة', 'ترفيه', 'تعليم', 'أخرى'];
@@ -795,7 +895,7 @@ try{var l=document.createElement('link');l.rel='apple-touch-icon';l.setAttribute
     catch (e) { $('hijri').textContent = ''; }
   }
   function go(tab) {
-    if (tab === 'news' && newsUrl() && (!newsCache(newsCat) || Date.now() - newsCache(newsCat).at > 1800000)) setTimeout(function () { newsLoad(newsCat); }, 0);
+    if (tab === 'news' && newsUrl() && (newsCat === 'foryou' ? newsOn().some(function (n) { return newsStale(n[0]); }) : newsStale(newsCat))) setTimeout(function () { newsLoad(newsCat); }, 0);
     S.tab = tab; S.editing = null; S.open = null; S.q = ''; $('search').value = '';
     render(true); window.scrollTo(0, 0);
   }
@@ -846,14 +946,16 @@ try{var l=document.createElement('link');l.rel='apple-touch-icon';l.setAttribute
       pr && !x.deleted ? el('span', { text: pr.total ? pr.done + ' من ' + pr.total + ' مهام (' + pr.pct + '%)' : 'لا مهام مرتبطة بعد' }) : null,
       parentName && !x.deleted ? el('span', { dir: 'auto', text: '↳ ' + parentName }) : null,
       x.deleted || S.q || isStruct ? el('span', { text: KIND[x.kind] }) : null,
-      x.suggest ? el('span', { text: 'مقترح: ' + KIND[x.suggest] + ' (لم يُعتمد)' }) : null
+      x.suggest ? el('span', { text: 'مقترح: ' + KIND[x.suggest] + ' (لم يُعتمد)' }) : null,
+      x.kind === 'job' && x.company ? el('span', { dir: 'auto', text: x.company }) : null,
+      x.link && x.kind !== 'job' ? el('a', { href: x.link, target: '_blank', rel: 'noopener noreferrer', onclick: function (e) { e.stopPropagation(); }, text: /mail\.google\.com/.test(x.link) ? 'افتح الرسالة' : 'افتح الرابط' }) : null
     ]);
     var lead;
     if (x.kind === 'task' && !x.deleted) {
       lead = btn(x.status === 'done' ? '✓' : '', function () { change(x, { status: x.status === 'done' ? 'new' : 'done' }, (x.status === 'done' ? 'أُعيد فتح: ' : 'اكتملت: ') + x.title); }, 'check');
       lead.setAttribute('aria-label', 'تبديل الإنجاز');
     } else lead = el('span', { class: 'dot k-' + x.kind });
-    var toggle = function () { S.open = open ? null : x.id; render(true); };
+    var toggle = function () { if ((x.kind === 'job' || x.kind === 'cv') && !x.deleted) { openJob(x); return; } S.open = open ? null : x.id; render(true); };
     var main = el('div', { class: 'main', role: 'button', tabindex: '0', 'aria-expanded': String(open), onclick: toggle,
       onkeydown: function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(); } } },
       [el('span', { class: 'title', dir: 'auto', text: x.title }), meta,
@@ -915,7 +1017,9 @@ try{var l=document.createElement('link');l.rel='apple-touch-icon';l.setAttribute
     inbox: '<path d="M3 13l3-8h12l3 8v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M3 13h5l1 3h6l1-3h5"/>',
     ok: '<circle cx="12" cy="12" r="10"/><path d="M7.5 12.5l3 3 6-7"/>',
     alert: '<circle cx="12" cy="12" r="10"/><path d="M12 7v6M12 16.5v.5"/>',
-    news: '<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 9h8M8 13h8M8 16.5h5"/>'
+    news: '<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 9h8M8 13h8M8 16.5h5"/>',
+    mail: '<rect x="3" y="5" width="18" height="14" rx="3"/><path d="M4 7l8 6 8-6"/>',
+    jobs: '<rect x="3" y="7" width="18" height="13" rx="3"/><path d="M9 7V5.5A1.5 1.5 0 0 1 10.5 4h3A1.5 1.5 0 0 1 15 5.5V7M3 12.5h18"/>'
   };
   function icon(name, size) {
     var t = document.createElement('template');
@@ -934,7 +1038,7 @@ try{var l=document.createElement('link');l.rel='apple-touch-icon';l.setAttribute
         [icon(t[0], 22), el('span', { class: 'lbl', text: t[1] }), t[0] === 'more' && n ? el('span', { class: 'badge', text: String(n) }) : null]);
     }));
   }
-  var HOME_W = [['summary', 'ملخص اليوم'], ['tiles', 'بطاقات الأقسام'], ['news', 'الأخبار'], ['overdue', 'المتأخرة'], ['today', 'اليوم'], ['upcoming', 'خلال 7 أيام'], ['bills', 'الالتزامات القريبة'], ['goals', 'الأهداف'], ['open', 'مهام بلا تاريخ']];
+  var HOME_W = [['summary', 'ملخص اليوم'], ['tiles', 'بطاقات الأقسام'], ['news', 'الأخبار'], ['jobs', 'الوظائف'], ['overdue', 'المتأخرة'], ['today', 'اليوم'], ['upcoming', 'خلال 7 أيام'], ['bills', 'الالتزامات القريبة'], ['goals', 'الأهداف'], ['open', 'مهام بلا تاريخ']];
   function homeCfg() {
     var c = {}; try { c = JSON.parse(lsGet('osai:home') || '{}') || {}; } catch (e) {}
     var keys = HOME_W.map(function (w) { return w[0]; });
@@ -1038,7 +1142,7 @@ try{var l=document.createElement('link');l.rel='apple-touch-icon';l.setAttribute
     $('save').disabled = !S.ready;
     $('settings').hidden = !(S.tab === 'settings' && !S.q);
     $('view').hidden = !$('settings').hidden;
-    $('search').hidden = S.tab === 'more' || S.tab === 'settings';
+    $('search').hidden = ['more', 'settings', 'mail', 'jobs', 'news'].indexOf(S.tab) !== -1;
     syncComposer();
     greet();
     if (!S.ready) return;
@@ -1076,6 +1180,7 @@ try{var l=document.createElement('link');l.rel='apple-touch-icon';l.setAttribute
         summary: function () { return hero; },
         tiles: function () { return mods; },
         news: function () { return newsHome(); },
+        jobs: function () { return jobsHome(); },
         overdue: function () { return section('متأخرة', d.overdue, 'warn'); },
         today: function () { return section('اليوم', d.today); },
         upcoming: function () { return section('خلال 7 أيام', d.upcoming); },
@@ -1124,11 +1229,15 @@ try{var l=document.createElement('link');l.rel='apple-touch-icon';l.setAttribute
       if (!txs.length && !bills.length && !budgets.length) out.push(empty('لا توجد معاملات في هذا الشهر. اضغط + لتسجيل مصروف أو دخل.'));
     } else if (S.tab === 'more') {
       var n = inboxCount();
-      out = [el('ul', { class: 'menu' }, [['news', 'الأخبار'], ['inbox', 'الوارد', n], ['log', 'السجل'], ['trash', 'المحذوفات'], ['settings', 'الإعدادات']].map(function (m) {
+      out = [el('ul', { class: 'menu' }, [['news', 'الأخبار'], ['mail', 'البريد'], ['jobs', 'الوظائف'], ['inbox', 'الوارد', n], ['log', 'السجل'], ['trash', 'المحذوفات'], ['settings', 'الإعدادات']].map(function (m) {
         return el('li', {}, [el('button', { type: 'button', class: 'menurow', onclick: function () { go(m[0]); } }, [el('span', { text: m[1] }), m[2] ? el('span', { class: 'badge', text: String(m[2]) }) : null])]);
       }))];
     } else if (S.tab === 'news') {
       out = newsView();
+    } else if (S.tab === 'mail') {
+      out = mailView();
+    } else if (S.tab === 'jobs') {
+      out = jobsView();
     } else if (S.tab === 'inbox') {
       out = section('بانتظار قرارك', all.filter(function (x) { return x.kind === 'inbox'; }).sort(O.byWhen));
       if (!out.length) out = [empty('الوارد فارغ')];
@@ -1148,9 +1257,12 @@ try{var l=document.createElement('link');l.rel='apple-touch-icon';l.setAttribute
 
   /* ---------- الأخبار (RSS عبر وسيط Cloudflare) ---------- */
   var NEWS = [['sports', 'الرياضة'], ['markets', 'الأسواق'], ['world', 'العالم'], ['tech', 'التقنية'], ['games', 'الألعاب'], ['health', 'الصحة'], ['trends', 'الترند']];
-  var newsCat = 'sports', newsBusy = false, newsErr = '';
+  var newsCat = 'foryou', newsBusy = false, newsErr = '', newsEdit = false;
   function newsUrl() { var u = (lsGet('osai:newsurl') || '').trim(); return /^https:\/\//.test(u) ? u.replace(/\/+$/, '') : ''; }
   function newsCache(c) { try { return JSON.parse(lsGet('osai:news:' + c) || 'null'); } catch (e) { return null; } }
+  function newsHidden() { return (lsGet('osai:newshide') || '').split(',').filter(Boolean); }
+  function newsOn() { var h = newsHidden(); var on = NEWS.filter(function (n) { return h.indexOf(n[0]) === -1; }); return on.length ? on : NEWS.slice(0, 1); }
+  function newsStale(c, ms) { var x = newsCache(c); return !x || Date.now() - x.at > (ms || 1800000); }
   function parseFeed(xml) {
     var d = new DOMParser().parseFromString(xml, 'application/xml');
     if (d.getElementsByTagName('parsererror').length) throw new Error('bad');
@@ -1162,51 +1274,444 @@ try{var l=document.createElement('link');l.rel='apple-touch-icon';l.setAttribute
       return { title: title, link: /^https:\/\//.test(link) ? link : '', src: src, at: isNaN(ts) ? 0 : ts };
     }).filter(function (x) { return x.title; });
   }
+  function newsFetch(c) {
+    return fetch(newsUrl() + '/?c=' + encodeURIComponent(c)).then(function (r) { if (!r.ok) throw new Error(String(r.status)); return r.text(); })
+      .then(function (x) { lsSet('osai:news:' + c, JSON.stringify({ at: Date.now(), items: parseFeed(x) })); });
+  }
+  /* «لك» يجمع كل الاهتمامات المفعّلة؛ تُجلب واحدة بعد الأخرى. */
   function newsLoad(c) {
-    var base = newsUrl(); if (!base || newsBusy) return;
+    if (!newsUrl() || newsBusy) return;
+    var all = newsOn().map(function (n) { return n[0]; });
+    var cats = c === 'foryou' ? all.filter(function (k) { return newsStale(k, 600000); }) : [c];
+    if (!cats.length) cats = all;
     newsBusy = true; newsErr = ''; render(true);
-    fetch(base + '/?c=' + encodeURIComponent(c)).then(function (r) { if (!r.ok) throw new Error(String(r.status)); return r.text(); })
-      .then(function (x) { lsSet('osai:news:' + c, JSON.stringify({ at: Date.now(), items: parseFeed(x) })); })
-      .catch(function () { newsErr = 'تعذّر تحديث الأخبار. المعروض أدناه (إن وُجد) من آخر تحديث ناجح.'; })
-      .then(function () { newsBusy = false; if (S.tab === 'news') render(true); });
+    var fails = 0;
+    cats.reduce(function (p, k) { return p.then(function () { return newsFetch(k).catch(function () { fails++; }); }); }, Promise.resolve())
+      .then(function () {
+        newsBusy = false;
+        newsErr = fails === cats.length ? 'تعذّر تحديث الأخبار. المعروض أدناه (إن وُجد) من آخر تحديث ناجح.' : fails ? 'تعذّر تحديث بعض الأقسام.' : '';
+        if (S.tab === 'news' || S.tab === 'today') render(true);
+      });
+  }
+  function newsMerged(per) {
+    var all = [], seen = {};
+    newsOn().forEach(function (n) { var c = newsCache(n[0]); if (c && c.items) c.items.slice(0, per || 15).forEach(function (x) { all.push({ x: x, cat: n[1], at: c.at }); }); });
+    all.sort(function (a, b) { return (b.x.at || 0) - (a.x.at || 0); });
+    return all.filter(function (r) { var k = O.normalize(r.x.title).slice(0, 60); if (seen[k]) return false; seen[k] = 1; return true; });
   }
   function ago(ts) {
     var m = Math.round((Date.now() - ts) / 60000);
     return m < 1 ? 'الآن' : m < 60 ? 'قبل ' + m + ' د' : m < 1440 ? 'قبل ' + Math.round(m / 60) + ' س' : 'قبل ' + Math.round(m / 1440) + ' يوم';
   }
+  function newsSave(x) {
+    try { commit('حُفظ للقراءة: ' + x.title, additions([{ kind: 'inbox', title: x.title, link: x.link || undefined }])); } catch (e) { toast(e.message); }
+  }
+  function newsLi(x, cat) {
+    var main = x.link ? el('a', { href: x.link, target: '_blank', rel: 'noopener noreferrer', dir: 'auto', class: 'title', text: x.title }) : el('span', { class: 'title', dir: 'auto', text: x.title });
+    var sv = btn('＋', function () { newsSave(x); }, 'ghost');
+    sv.setAttribute('aria-label', 'احفظ في الوارد للقراءة لاحقًا');
+    return el('li', {}, [el('div', { class: 'main' }, [main, el('div', { class: 'meta' }, [cat ? el('span', { text: cat }) : null, el('span', { text: x.src || 'مصدر غير محدد' }), x.at ? el('span', { text: ago(x.at) }) : null])]), sv]);
+  }
   function newsView() {
-    var out = [], base = newsUrl(), c = newsCat, cache = newsCache(c);
-    out.push(el('div', { class: 'chips' }, NEWS.map(function (n) {
-      return el('button', { type: 'button', 'aria-pressed': String(n[0] === c), onclick: function () { newsCat = n[0]; render(true); if (newsUrl() && (!newsCache(n[0]) || Date.now() - newsCache(n[0]).at > 1800000)) newsLoad(n[0]); } }, [document.createTextNode(n[1])]);
-    })));
+    var out = [], base = newsUrl(), on = newsOn();
+    if (newsCat !== 'foryou' && !on.some(function (n) { return n[0] === newsCat; })) newsCat = 'foryou';
+    var c = newsCat;
+    var pick = function (k) {
+      newsCat = k; render(true);
+      if (newsUrl() && (k === 'foryou' ? on.some(function (n) { return newsStale(n[0]); }) : newsStale(k))) newsLoad(k);
+    };
+    out.push(el('div', { class: 'chips' }, [['foryou', 'لك']].concat(on).map(function (n) {
+      return el('button', { type: 'button', 'aria-pressed': String(n[0] === c), onclick: function () { pick(n[0]); } }, [document.createTextNode(n[1])]);
+    }).concat([el('button', { type: 'button', 'aria-pressed': String(newsEdit), onclick: function () { newsEdit = !newsEdit; render(true); } }, [document.createTextNode('اهتماماتي')])])));
+    if (newsEdit) {
+      var hid = newsHidden();
+      out.push(el('p', { class: 'note', text: 'اختر الأقسام التي تظهر في «لك» وفي الرئيسية. لا توجد إشعارات للأخبار.' }), el('div', { class: 'chips' }, NEWS.map(function (n) {
+        var shown = hid.indexOf(n[0]) === -1;
+        return el('button', { type: 'button', 'aria-pressed': String(shown), onclick: function () {
+          var h = shown ? hid.concat([n[0]]) : hid.filter(function (k) { return k !== n[0]; });
+          if (h.length >= NEWS.length) { toast('اترك قسمًا واحدًا على الأقل'); return; }
+          lsSet('osai:newshide', h.join(',')); render(true);
+        } }, [document.createTextNode(n[1])]);
+      })));
+    }
     if (!base) { out.push(empty('الأخبار تحتاج وسيط Cloudflare. افتح الإعدادات وألصق رابط الوسيط في خانة «الأخبار».')); return out; }
-    var stale = cache && Date.now() - cache.at > 10800000;
+    var stamp = c === 'foryou' ? on.map(function (n) { var x = newsCache(n[0]); return x ? x.at : 0; }).reduce(function (a, b) { return Math.max(a, b); }, 0) : (newsCache(c) || {}).at;
     out.push(el('div', { class: 'calnav' }, [
-      el('small', { class: 'meta', text: newsBusy ? 'جارٍ التحديث…' : cache ? 'آخر تحديث ' + ago(cache.at) + (stale ? ' · قديم' : '') : 'لم تُحدَّث بعد' }),
+      el('small', { class: 'meta', text: newsBusy ? 'جارٍ التحديث…' : stamp ? 'آخر تحديث ' + ago(stamp) + (Date.now() - stamp > 10800000 ? ' · قديم' : '') : 'لم تُحدَّث بعد' }),
       btn('تحديث', function () { newsLoad(c); })
     ]));
     if (newsErr) out.push(el('p', { class: 'empty', text: newsErr }));
-    if (cache && cache.items.length) out.push(el('ul', { class: 'news' }, cache.items.map(function (x) {
-      var main = x.link ? el('a', { href: x.link, target: '_blank', rel: 'noopener noreferrer', dir: 'auto', class: 'title', text: x.title }) : el('span', { class: 'title', dir: 'auto', text: x.title });
-      return el('li', {}, [el('div', { class: 'main' }, [main, el('div', { class: 'meta' }, [el('span', { text: x.src || 'مصدر غير محدد' }), x.at ? el('span', { text: ago(x.at) }) : null])])]);
-    })));
+    var list = c === 'foryou' ? newsMerged(6).slice(0, 30) : ((newsCache(c) || {}).items || []).map(function (x) { return { x: x }; });
+    if (list.length) out.push(el('ul', { class: 'news' }, list.map(function (r) { return newsLi(r.x, r.cat); })));
     else if (!newsBusy) out.push(empty('اضغط «تحديث» لجلب الأخبار.'));
+    out.push(el('p', { class: 'note', text: 'العناوين من Google News حسب اهتماماتك، مع المصدر والوقت. زر ＋ يحفظ الخبر في الوارد لقراءته لاحقًا.' }));
     return out;
   }
 
 
+  var newsAuto = false;
   function newsHome() {
-    var head = el('div', { class: 'calnav' }, [el('h2', { text: 'الأخبار', style: 'flex:1;margin:0' }), btn('الكل', function () { go('news'); })]);
-    var all = [];
-    NEWS.forEach(function (n) { var c = newsCache(n[0]); if (c && c.items) c.items.slice(0, 2).forEach(function (x) { all.push({ x: x, cat: n[1], at: c.at }); }); });
-    if (!newsUrl()) return [head, el('button', { type: 'button', class: 'mod wide', onclick: function () { go('news'); } }, [el('span', { class: 'modic' }, [icon('news', 22)]), el('span', { class: 'modn', text: 'الأخبار' }), el('span', { class: 'modc', text: 'تحتاج تفعيل الوسيط من الإعدادات' })])];
-    if (!all.length) return [head, el('button', { type: 'button', class: 'mod wide', onclick: function () { go('news'); } }, [el('span', { class: 'modic' }, [icon('news', 22)]), el('span', { class: 'modn', text: 'افتح الأخبار' }), el('span', { class: 'modc', text: 'لم تُحدَّث بعد' })])];
-    all.sort(function (a, b) { return (b.x.at || 0) - (a.x.at || 0); });
-    return [head, el('ul', { class: 'news' }, all.slice(0, 4).map(function (r) {
-      return el('li', {}, [el('div', { class: 'main' }, [
-        el('a', { href: r.x.link || '#', target: '_blank', rel: 'noopener noreferrer', dir: 'auto', class: 'title', text: r.x.title }),
-        el('div', { class: 'meta' }, [el('span', { text: r.cat }), el('span', { text: r.x.src || 'مصدر غير محدد' }), el('span', { text: ago(r.x.at || r.at) })])])]);
+    var head = el('div', { class: 'calnav' }, [el('h2', { text: 'الأخبار', style: 'flex:1;margin:0' }), btn('الكل', function () { newsCat = 'foryou'; go('news'); })]);
+    var tile = function (name, cap) { return [head, el('button', { type: 'button', class: 'mod wide', onclick: function () { go('news'); } }, [el('span', { class: 'modic' }, [icon('news', 22)]), el('span', { class: 'modn', text: name }), el('span', { class: 'modc', text: cap })])]; };
+    if (!newsUrl()) return tile('الأخبار', 'تحتاج تفعيل الوسيط من الإعدادات');
+    if (!newsAuto && !newsBusy && newsOn().some(function (n) { return newsStale(n[0], 3600000); })) { newsAuto = true; setTimeout(function () { newsLoad('foryou'); }, 1500); }
+    var all = newsMerged(2);
+    if (!all.length) return tile('افتح الأخبار', newsBusy ? 'جارٍ التحديث…' : 'لم تُحدَّث بعد');
+    return [head, el('ul', { class: 'news' }, all.slice(0, 4).map(function (r) { return newsLi(r.x, r.cat); }))];
+  }
+
+  /* ---------- البريد: Gmail للقراءة والبحث والمسودات فقط ---------- */
+  var GM_SCOPES = ['https://www.googleapis.com/auth/gmail.readonly', 'https://www.googleapis.com/auth/gmail.compose'];
+  var GM = { q: 'in:inbox', list: null, busy: false, err: '', thread: null, draft: null };
+  var GM_Q = [['in:inbox', 'الوارد'], ['is:unread', 'غير المقروء'], ['is:starred', 'بنجمة'], ['in:sent', 'المرسل'], ['in:drafts', 'المسودات']];
+  function gmTok() { try { var t = JSON.parse(sessionStorage.getItem('osai:gm') || 'null'); return t && t.exp > Date.now() ? t.t : null; } catch (e) { return null; } }
+  function gmSetTok(t) { try { if (t) sessionStorage.setItem('osai:gm', JSON.stringify({ t: t, exp: Date.now() + 50 * 60000 })); else sessionStorage.removeItem('osai:gm'); } catch (e) {} }
+  function gmGotToken(r) {
+    var t = r && r.credential && r.credential.accessToken;
+    if (!t) return false;
+    gmSetTok(t); GM.busy = false; GM.err = ''; GM.list = null;
+    return true;
+  }
+  function gmConnect() {
+    var u = auth && auth.currentUser;
+    if (!u) { toast('سجّل الدخول بحساب Google من الإعدادات أولًا'); go('settings'); return; }
+    var p = new FB.auth.GoogleAuthProvider();
+    GM_SCOPES.forEach(function (s) { p.addScope(s); });
+    if (u.email) p.setCustomParameters({ login_hint: u.email });
+    var google = (u.providerData || []).some(function (d) { return d && d.providerId === 'google.com'; });
+    GM.err = ''; GM.busy = true; render(true);
+    (google ? u.reauthenticateWithPopup(p) : u.linkWithPopup(p)).then(function (r) {
+      if (!gmGotToken(r)) throw { code: 'no-token' };
+      gmList();
+    }).catch(function (e) {
+      var c = e && e.code;
+      if (c === 'auth/popup-blocked' || c === 'auth/operation-not-supported-in-this-environment') {
+        try { sessionStorage.setItem('osai:gmwant', '1'); } catch (x) {}
+        (google ? u.reauthenticateWithRedirect(p) : u.linkWithRedirect(p)).catch(function () {});
+        return;
+      }
+      GM.busy = false;
+      GM.err = c === 'auth/popup-closed-by-user' || c === 'auth/cancelled-popup-request' ? '' :
+        c === 'auth/user-mismatch' ? 'اختر نفس حساب Google المسجّل في OSAI.' :
+        c === 'auth/credential-already-in-use' ? 'حساب Google هذا مربوط بحساب OSAI آخر.' :
+        'تعذّر الربط' + (c ? ' (' + c + ')' : '');
+      render(true);
+    });
+  }
+  function gmApi(path, opt) {
+    var t = gmTok();
+    if (!t) return Promise.reject({ auth: true });
+    opt = opt || {};
+    var h = { Authorization: 'Bearer ' + t };
+    if (opt.body) h['Content-Type'] = 'application/json';
+    return fetch('https://gmail.googleapis.com/gmail/v1/users/me/' + path, { method: opt.method || 'GET', headers: h, body: opt.body ? JSON.stringify(opt.body) : undefined })
+      .then(function (r) {
+        if (r.status === 401) { gmSetTok(null); throw { auth: true }; }
+        return r.json().catch(function () { return {}; }).then(function (j) {
+          if (!r.ok) throw { status: r.status, msg: (j && j.error && j.error.message) || '' };
+          return j;
+        });
+      });
+  }
+  function gmFail(e) {
+    GM.busy = false;
+    GM.err = e && e.auth ? 'انتهت جلسة الربط. اضغط «اربط Gmail» مرة ثانية.' :
+      e && e.status === 403 && /not been used|disabled|not enabled|SERVICE_DISABLED/i.test(e.msg) ? 'خدمة Gmail API غير مفعّلة في مشروع Firebase بعد. فعّلها من Google Cloud ثم حاول.' :
+      e && e.status === 403 ? 'رفض Google الوصول' + (e.msg ? ': ' + e.msg : '') :
+      e && e.message ? e.message : 'تعذّر الاتصال بـ Gmail. تحقق من الإنترنت.';
+    if (S.tab === 'mail') render(true);
+  }
+  function hdrOf(list, n) { n = n.toLowerCase(); var h = (list || []).filter(function (x) { return String(x.name).toLowerCase() === n; })[0]; return h ? String(h.value) : ''; }
+  function hdr(m, n) { return hdrOf(m && m.payload && m.payload.headers, n); }
+  function unhtml(s) { var d = new DOMParser().parseFromString('<!doctype html><body>' + String(s || ''), 'text/html'); return d.body ? d.body.textContent : ''; }
+  function b64dec(data, cs) {
+    var bin = atob(String(data).replace(/-/g, '+').replace(/_/g, '/')), bytes = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    try { return new TextDecoder(cs || 'utf-8').decode(bytes); } catch (e) { return new TextDecoder('utf-8').decode(bytes); }
+  }
+  function partText(p) {
+    var plain = null, html = null;
+    (function walk(x) {
+      if (!x) return;
+      var mt = String(x.mimeType || '').toLowerCase(), cs = (hdrOf(x.headers, 'Content-Type').match(/charset="?([^";\s]+)/i) || [])[1];
+      if (x.body && x.body.data && !x.filename) {
+        if (mt === 'text/plain' && plain == null) plain = b64dec(x.body.data, cs);
+        else if (mt === 'text/html' && html == null) html = b64dec(x.body.data, cs);
+      }
+      (x.parts || []).forEach(walk);
+    })(p);
+    if (plain != null) return plain;
+    if (html != null) return unhtml(html.replace(/<(br|\/p|\/div|\/tr|\/li|\/h\d)\b[^>]*>/gi, '\n$&'));
+    return '';
+  }
+  function addr(s) { var m = String(s || '').match(/<([^<>\s]+@[^<>\s]+)>/) || String(s || '').match(/[^<>\s,"]+@[^<>\s,"]+/); return m ? (m[1] || m[0]) : ''; }
+  function who(s) { var n = String(s || '').replace(/<[^>]*>/, '').replace(/"/g, '').trim(); return n || addr(s); }
+  function gmDate(ts) { return ts ? new Intl.DateTimeFormat('ar-EG-u-nu-latn', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }).format(new Date(ts)) : ''; }
+  function threadUrl(id) { return 'https://mail.google.com/mail/u/0/#all/' + id; }
+  function gmList(q) {
+    if (q != null) GM.q = q;
+    GM.busy = true; GM.err = ''; GM.thread = null; GM.draft = null;
+    if (S.tab === 'mail') render(true);
+    gmApi('threads?maxResults=20&q=' + encodeURIComponent(GM.q)).then(function (j) {
+      return Promise.all((j.threads || []).map(function (t) {
+        return gmApi('threads/' + encodeURIComponent(t.id) + '?format=metadata&metadataHeaders=Subject&metadataHeaders=From&metadataHeaders=Date').then(function (th) {
+          var ms = th.messages || [], first = ms[0] || {}, last = ms[ms.length - 1] || {};
+          return { id: th.id, subject: hdr(first, 'Subject') || '(بلا عنوان)', from: hdr(last, 'From'), at: +last.internalDate || 0, n: ms.length,
+            snippet: unhtml(last.snippet || ''), unread: ms.some(function (m) { return (m.labelIds || []).indexOf('UNREAD') !== -1; }) };
+        });
+      }));
+    }).then(function (list) { GM.list = list; GM.busy = false; if (S.tab === 'mail') render(true); }, gmFail);
+  }
+  function gmOpen(id) {
+    GM.busy = true; GM.err = ''; render(true);
+    gmApi('threads/' + encodeURIComponent(id) + '?format=full').then(function (th) {
+      GM.thread = { id: th.id, msgs: (th.messages || []).map(function (m) {
+        return { from: hdr(m, 'From'), to: hdr(m, 'To'), replyTo: hdr(m, 'Reply-To'), subject: hdr(m, 'Subject'), mid: hdr(m, 'Message-ID'), refs: hdr(m, 'References'),
+          at: +m.internalDate || 0, sent: (m.labelIds || []).indexOf('SENT') !== -1, text: partText(m.payload).replace(/\n{3,}/g, '\n\n').trim().slice(0, 20000) };
+      }) };
+      GM.busy = false; render(true); window.scrollTo(0, 0);
+    }, gmFail);
+  }
+  function gmFollow(subject, id) {
+    try {
+      commit('متابعة البريد: ' + subject, additions([{ kind: 'task', title: 'متابعة: ' + subject, date: O.addDays(today(), 3), link: threadUrl(id) }]));
+    } catch (e) { toast(e.message); }
+  }
+  function gmReply() {
+    var ms = GM.thread.msgs, last = ms[ms.length - 1], them = ms.filter(function (m) { return !m.sent; }).pop() || last;
+    var subj = last.subject || '';
+    GM.draft = { to: addr(them.replyTo || (them.sent ? them.to : them.from)), subject: /^(re|رد)\s*:/i.test(subj) ? subj : 'Re: ' + subj, body: '',
+      threadId: GM.thread.id, inReplyTo: last.mid, references: last.refs };
+    render(true);
+  }
+  function draftView() {
+    var d = GM.draft;
+    var to = el('input', { type: 'email', dir: 'ltr', id: 'dto', value: d.to || '', placeholder: 'name@example.com', 'aria-label': 'إلى' });
+    var sub = el('input', { type: 'text', dir: 'auto', id: 'dsub', value: d.subject || '', placeholder: 'الموضوع', 'aria-label': 'الموضوع' });
+    var body = el('textarea', { dir: 'auto', id: 'dbody', rows: '10', placeholder: 'نص الرسالة', 'aria-label': 'نص الرسالة', text: d.body || '' });
+    var saveDraft = function () {
+      var x = { to: to.value, subject: sub.value, body: body.value, inReplyTo: d.inReplyTo, references: d.references };
+      var raw; try { raw = O.draftRaw(x); } catch (e) { toast(e.message); return; }
+      GM.busy = true; render(true);
+      var msg = { raw: raw }; if (d.threadId) msg.threadId = d.threadId;
+      gmApi('drafts', { method: 'POST', body: { message: msg } }).then(function () {
+        GM.busy = false; GM.draft = null; render(true);
+        toast('حُفظت المسودة في Gmail. الإرسال يكون منك من Gmail.');
+      }, function (e) { GM.draft = Object.assign({}, d, { to: to.value, subject: sub.value, body: body.value }); gmFail(e); });
+    };
+    return [el('h2', { text: d.threadId ? 'رد كمسودة' : 'رسالة جديدة كمسودة' }),
+      el('p', { class: 'note', text: 'تُحفظ كمسودة في Gmail فقط. OSAI لا يرسل أي رسالة؛ تراجعها وترسلها أنت من Gmail.' }),
+      el('div', { style: 'display:grid;gap:10px' }, [to, sub, body]),
+      GM.err ? el('p', { class: 'note', text: GM.err }) : null,
+      el('div', { class: 'row', style: 'margin-top:10px' }, [btn(GM.busy ? 'جارٍ الحفظ…' : 'احفظ كمسودة في Gmail', saveDraft, 'primary'), btn('إلغاء', function () { GM.draft = null; render(true); })])];
+  }
+  function threadView() {
+    var th = GM.thread, ms = th.msgs, subj = (ms[0] && ms[0].subject) || '(بلا عنوان)';
+    var jobs = O.live(S.items).filter(function (x) { return x.kind === 'job'; });
+    var link = jobs.length ? el('select', { 'aria-label': 'اربطها بوظيفة', onchange: function () {
+      var j = S.items[link.value]; if (!j) return;
+      var t = (j.threads || []).filter(function (x) { return x.id !== th.id; }).concat([{ id: th.id, subject: subj.slice(0, 200) }]).slice(-20);
+      change(j, { threads: t }, 'رُبطت رسالة بوظيفة: ' + j.title);
+      link.value = '';
+    } }, [el('option', { value: '', text: 'اربطها بوظيفة…' })].concat(jobs.map(function (j) { return el('option', { value: j.id, text: j.title + (j.company ? ' · ' + j.company : '') }); }))) : null;
+    return [el('div', { class: 'calnav' }, [btn('→ رجوع', function () { GM.thread = null; render(true); }), el('b', { dir: 'auto', text: subj })]),
+      el('div', { class: 'row', style: 'margin-bottom:10px' }, [btn('رد كمسودة', gmReply, 'small primary'), btn('تابعها (مهمة بعد 3 أيام)', function () { gmFollow(subj, th.id); }),
+        el('a', { class: 'small', href: threadUrl(th.id), target: '_blank', rel: 'noopener noreferrer', text: 'افتح في Gmail' }), link]),
+      el('ul', { class: 'mail' }, ms.map(function (m, i) {
+        return el('li', {}, [el('div', { class: 'main', style: 'cursor:default' }, [
+          el('div', { class: 'meta' }, [el('b', { dir: 'auto', text: m.sent ? 'أنت' : who(m.from) }), el('span', { text: gmDate(m.at) })]),
+          i === ms.length - 1 || ms.length <= 2 ? el('div', { class: 'body', dir: 'auto', text: m.text || '(بلا نص)' })
+            : el('details', {}, [el('summary', { dir: 'auto', text: (m.text || '').slice(0, 90) }), el('div', { class: 'body', dir: 'auto', text: m.text })])])]);
+      }))];
+  }
+  function mailView() {
+    var out = [];
+    if (!gmTok()) {
+      out.push(el('section', { class: 'hero' }, [el('span', { class: 'heroic' }, [icon('mail', 30)]), el('div', { class: 'herotx' }, [
+        el('b', { text: 'اربط Gmail' }), el('span', { text: 'قراءة وبحث ومتابعة ومسودات. OSAI لا يرسل ولا يحذف ولا يصنّف ولا يؤرشف.' })])]));
+      out.push(el('div', { class: 'row' }, [btn(GM.busy ? 'جارٍ الربط…' : 'اربط Gmail', gmConnect, 'primary')]));
+      if (GM.err) out.push(el('p', { class: 'note', text: GM.err }));
+      out.push(empty('الربط يدوم نحو ساعة، وبعدها تضغط «اربط» مرة ثانية. رسائلك لا تُحفظ في OSAI.'));
+      return out;
+    }
+    if (GM.draft) return draftView();
+    if (GM.thread) return threadView();
+    var qi = el('input', { type: 'search', dir: 'auto', id: 'gmq', value: GM.q, placeholder: 'ابحث في Gmail: اسم شركة، from:…', 'aria-label': 'بحث البريد', style: 'flex:1;min-width:0',
+      onkeydown: function (e) { if (e.key === 'Enter') { e.preventDefault(); gmList(qi.value.trim() || 'in:inbox'); } } });
+    out.push(el('div', { class: 'row', style: 'flex-wrap:nowrap;margin-bottom:10px' }, [qi, btn('ابحث', function () { gmList(qi.value.trim() || 'in:inbox'); })]));
+    out.push(el('div', { class: 'chips' }, GM_Q.map(function (c) {
+      return el('button', { type: 'button', 'aria-pressed': String(GM.q === c[0]), onclick: function () { gmList(c[0]); } }, [document.createTextNode(c[1])]);
+    })));
+    out.push(el('div', { class: 'row', style: 'margin-bottom:6px' }, [btn('رسالة جديدة (مسودة)', function () { GM.draft = { to: '', subject: '', body: '' }; render(true); }), el('span', { class: 'spacer' }), btn('تحديث', function () { gmList(); })]));
+    if (GM.err) out.push(el('p', { class: 'note', text: GM.err }));
+    if (GM.busy) out.push(empty('جارٍ التحميل…'));
+    else if (!GM.list) { if (!GM.err) setTimeout(function () { gmList(); }, 0); }
+    else if (!GM.list.length) out.push(empty('لا توجد رسائل'));
+    else out.push(el('ul', { class: 'mail' }, GM.list.map(function (t) {
+      var open = function () { gmOpen(t.id); };
+      return el('li', { class: t.unread ? 'unread' : '' }, [el('div', { class: 'main', role: 'button', tabindex: '0', onclick: open, onkeydown: function (e) { if (e.key === 'Enter') open(); } }, [
+        el('span', { class: 'title', dir: 'auto', text: t.subject }),
+        el('div', { class: 'meta' }, [el('span', { dir: 'auto', text: who(t.from) }), t.n > 1 ? el('span', { text: t.n + ' رسائل' }) : null, el('span', { text: gmDate(t.at) })]),
+        t.snippet ? el('span', { class: 'snip', dir: 'auto', text: t.snippet }) : null])]);
+    })));
+    return out;
+  }
+
+  /* ---------- الوظائف: بحث دوري، متابعة، مطابقة السيرة ---------- */
+  var STAGE = { saved: 'محفوظة', applied: 'قدّمت', interview: 'مقابلة', offer: 'عرض', rejected: 'مرفوضة' };
+  var JV = { view: 'track', open: null, adding: false };
+  function cvItem() { return O.live(S.items).filter(function (x) { return x.kind === 'cv'; }).sort(function (a, b) { return a.updated < b.updated ? 1 : -1; })[0] || null; }
+  function jobTitles() { return (lsGet('osai:jobtitles') || '').split(/\n|,|،/).map(function (s) { return s.trim(); }).filter(Boolean).slice(0, 20); }
+  function jobCountries() { var c = (lsGet('osai:jobcc') || 'SA,AE,QA').split(',').filter(function (x) { return O.COUNTRY_INFO[x]; }); return c.length ? c : ['SA']; }
+  function lastSearchDays() { var t = +(lsGet('osai:jobsearch') || 0); return t ? Math.floor((Date.now() - t) / 86400000) : null; }
+  function openJob(x) { JV.open = x.kind === 'job' ? x.id : null; JV.view = x.kind === 'cv' ? 'cv' : 'track'; JV.adding = false; go('jobs'); }
+  function copyThen(text, url) {
+    var done = function (ok) { toast(ok ? 'نُسخ الطلب. الصقه في Claude.' : 'لم يُنسخ تلقائيًا'); if (url) window.open(url, '_blank', 'noopener'); };
+    if (navigator.clipboard) navigator.clipboard.writeText(text).then(function () { done(true); }, function () { done(false); }); else done(false);
+  }
+  function claudeAsk(job, what) {
+    var cv = cvItem();
+    if (!cv) { toast('أضف سيرتك الذاتية أولًا من «السيرة»'); JV.view = 'cv'; render(true); return; }
+    var p = (what === 'cv' ? 'عدّل سيرتي الذاتية لتناسب هذه الوظيفة. لا تخترع خبرة أو شهادة غير موجودة في سيرتي، وأعد ترتيب وصياغة الموجود فقط، ثم اذكر في النهاية ما ينقصني مقارنة بالإعلان.'
+      : 'اكتب رسالة تغطية (Cover Letter) قصيرة ومهنية لهذه الوظيفة اعتمادًا على سيرتي فقط، دون مبالغة أو معلومات مخترعة.') +
+      '\n\nالوظيفة: ' + job.title + (job.company ? '\nالشركة: ' + job.company : '') + '\nالدولة: ' + ((O.COUNTRY_INFO[job.country] || {}).ar || '') +
+      (job.desc ? '\n\nنص الإعلان:\n' + job.desc : '') + '\n\nسيرتي:\n' + cv.text;
+    copyThen(p, 'https://claude.ai/new');
+  }
+  function setStage(x, st) {
+    if (st === x.stage) return;
+    if (st === 'applied' && !window.confirm('OSAI لا يقدّم نيابة عنك. هل قدّمت أنت فعلًا على «' + x.title + '»؟')) { render(true); return; }
+    var patch = { stage: st, history: (x.history || []).concat([{ stage: st, at: now() }]).slice(-60) };
+    if (st === 'applied' && !x.date) patch.date = O.addDays(today(), 7);
+    change(x, patch, STAGE[st] + ': ' + x.title + (patch.date ? ' · متابعة ' + fmtDay(patch.date) : ''));
+  }
+  function jobForm(x) {
+    var f = x || {};
+    var t = el('input', { type: 'text', dir: 'auto', id: 'jt', value: f.title || '', placeholder: 'المسمى الوظيفي', 'aria-label': 'المسمى الوظيفي' });
+    var co = el('input', { type: 'text', dir: 'auto', id: 'jc', value: f.company || '', placeholder: 'الشركة', 'aria-label': 'الشركة' });
+    var cc = el('select', { id: 'jcc', 'aria-label': 'الدولة' }, ['SA', 'AE', 'QA', 'OT'].map(function (k) { return el('option', { value: k, text: k === 'OT' ? 'أخرى' : O.COUNTRY_INFO[k].ar }); }));
+    cc.value = f.country || 'SA';
+    var ln = el('input', { type: 'url', dir: 'ltr', id: 'jl', value: f.link || '', placeholder: 'https://… رابط الإعلان', 'aria-label': 'رابط الإعلان' });
+    var dd = el('input', { type: 'date', id: 'jd', value: f.date || '', 'aria-label': 'تاريخ المتابعة' });
+    var ds = el('textarea', { dir: 'auto', id: 'jds', rows: '7', placeholder: 'الصق نص الإعلان هنا (للمطابقة مع سيرتك)', 'aria-label': 'نص الإعلان', text: f.desc || '' });
+    var save = function () {
+      var link = ln.value.trim();
+      if (link && !O.validLink(link)) { toast('الرابط يجب أن يبدأ بـ https://'); return; }
+      try {
+        var base = { kind: 'job', title: t.value, company: co.value, country: cc.value, link: link, desc: ds.value, date: dd.value,
+          stage: x ? x.stage : 'saved', history: x ? x.history : [{ stage: 'saved', at: now() }], threads: x ? x.threads : [] };
+        if (x) {
+          var cur = S.items[x.id], made = O.makeItem(base, x.id, cur.created);
+          var patch = { title: made.title, company: made.company, country: made.country, desc: made.desc, date: made.date, link: made.link || null };
+          JV.adding = false; change(cur, patch, 'عُدّلت الوظيفة: ' + made.title);
+        } else {
+          var add = additions([base]); JV.adding = false; JV.open = add[0].id;
+          commit('أُضيفت وظيفة: ' + add[0].after.title, add);
+        }
+      } catch (e) { toast(e.message); }
+    };
+    return [el('h2', { text: x ? 'تعديل الوظيفة' : 'وظيفة جديدة' }), el('div', { style: 'display:grid;gap:10px' }, [t, co,
+      el('div', { class: 'row' }, [cc, el('label', {}, [document.createTextNode('متابعة'), dd])]), ln, ds]),
+      el('div', { class: 'row', style: 'margin-top:10px' }, [btn('احفظ', save, 'primary'), btn('إلغاء', function () { JV.adding = false; render(true); })])];
+  }
+  function chipList(words, cls) { return el('div', { class: 'kw ' + (cls || '') }, words.map(function (w) { return el('span', { dir: 'auto', text: w }); })); }
+  function jobDetail(x) {
+    if (JV.adding === 'edit') return jobForm(x);
+    var cv = cvItem(), m = cv && x.desc ? O.jobMatch(cv.text, x.desc) : null;
+    var st = el('select', { 'aria-label': 'المرحلة', onchange: function () { setStage(x, st.value); } }, O.STAGES.map(function (k) { return el('option', { value: k, text: STAGE[k] }); }));
+    st.value = x.stage;
+    var out = [el('div', { class: 'calnav' }, [btn('→ رجوع', function () { JV.open = null; render(true); }), el('b', { dir: 'auto', text: x.title })]),
+      el('div', { class: 'meta', style: 'margin-bottom:10px' }, [x.company ? el('span', { dir: 'auto', text: x.company }) : null, el('span', { text: x.country === 'OT' ? 'دولة أخرى' : O.COUNTRY_INFO[x.country].ar }),
+        x.date ? el('span', { text: 'متابعة: ' + fmtDay(x.date) }) : null]),
+      el('div', { class: 'row', style: 'margin-bottom:12px' }, [el('label', {}, [document.createTextNode('المرحلة'), st]),
+        x.link ? el('a', { class: 'small', href: x.link, target: '_blank', rel: 'noopener noreferrer', text: 'افتح الإعلان' }) : null,
+        btn('عدّل', function () { JV.adding = 'edit'; render(true); }), btn('احذف', function () { JV.open = null; change(x, { deleted: true }, 'حُذفت الوظيفة: ' + x.title); })])];
+    out.push(el('h2', { text: 'مطابقة سيرتك' }));
+    if (!cv) out.push(el('p', { class: 'note', text: 'أضف سيرتك من تبويب «السيرة» لتظهر المطابقة والنواقص.' }));
+    else if (!x.desc) out.push(el('p', { class: 'note', text: 'الصق نص الإعلان (عدّل) لتظهر المطابقة.' }));
+    else if (m) out.push(el('div', { class: 'stats' }, [stat('تطابق الكلمات المهمة', m.score + '%', m.score < 50 ? 'warn' : '')]),
+      el('h3', { text: 'موجود في سيرتك' }), chipList(m.have, 'ok'), el('h3', { text: 'غير موجود في سيرتك (نواقص محتملة)' }), chipList(m.missing, 'warn'),
+      el('p', { class: 'note', text: 'مقارنة كلمات تقريبية، ليست حكمًا نهائيًا. أضف للسيرة فقط ما عندك فعلًا.' }));
+    out.push(el('h2', { text: 'عند الطلب' }), el('div', { class: 'row' }, [btn('سيرة مخصّصة عبر Claude', function () { claudeAsk(x, 'cv'); }), btn('رسالة تغطية عبر Claude', function () { claudeAsk(x, 'letter'); }),
+      btn('رسائل الشركة في البريد', function () { GM.list = null; GM.thread = null; GM.draft = null; GM.q = x.company ? '"' + x.company.replace(/"/g, '') + '"' : x.title; go('mail'); })]),
+      el('p', { class: 'note', text: 'يُنسخ طلب جاهز بسيرتك والإعلان ويُفتح Claude، فتلصقه هناك. لا يُرسل شيء لأي جهة دون أن تراجعه.' }));
+    if ((x.threads || []).length) out.push(el('h2', { text: 'رسائل مرتبطة' }), el('ul', {}, x.threads.slice().reverse().map(function (t) {
+      return el('li', {}, [el('div', { class: 'main' }, [el('a', { class: 'title', dir: 'auto', href: threadUrl(t.id), target: '_blank', rel: 'noopener noreferrer', text: t.subject || '(بلا عنوان)' })])]);
+    })));
+    if ((x.history || []).length) out.push(el('h2', { text: 'السجل' }), el('ul', {}, x.history.slice().reverse().map(function (h) {
+      return el('li', {}, [el('div', { class: 'main', style: 'cursor:default' }, [el('span', { class: 'title', text: STAGE[h.stage] }),
+        el('div', { class: 'meta' }, [el('span', { text: /^\d{4}-/.test(h.at) ? new Intl.DateTimeFormat('ar-EG-u-nu-latn', { dateStyle: 'medium' }).format(new Date(h.at)) : '' })])])]);
+    })));
+    if (x.desc) out.push(el('details', { style: 'margin-top:12px' }, [el('summary', { text: 'نص الإعلان' }), el('div', { class: 'body', dir: 'auto', text: x.desc })]));
+    return out;
+  }
+  function jobRow(x, cv) {
+    var m = cv && x.desc ? O.jobMatch(cv.text, x.desc) : null, late = x.date && x.date < today() && ['saved', 'applied', 'interview'].indexOf(x.stage) !== -1;
+    var open = function () { JV.open = x.id; JV.adding = false; render(true); window.scrollTo(0, 0); };
+    return el('li', {}, [el('span', { class: 'dot k-job' }), el('div', { class: 'main', role: 'button', tabindex: '0', onclick: open, onkeydown: function (e) { if (e.key === 'Enter') open(); } }, [
+      el('span', { class: 'title', dir: 'auto', text: x.title }),
+      el('div', { class: 'meta' }, [x.company ? el('span', { dir: 'auto', text: x.company }) : null, el('span', { text: x.country === 'OT' ? 'أخرى' : O.COUNTRY_INFO[x.country].ar }),
+        m ? el('span', { class: m.score < 50 ? 'warn' : 'ok', text: 'تطابق ' + m.score + '%' }) : null,
+        x.date ? el('span', { class: late ? 'warn' : '', text: (late ? 'متأخرة · ' : '') + 'متابعة ' + fmtDay(x.date) }) : null])])]);
+  }
+  function jobsView() {
+    var all = O.live(S.items), jobs = all.filter(function (x) { return x.kind === 'job'; }), cv = cvItem();
+    if (JV.open && S.items[JV.open] && !S.items[JV.open].deleted) return jobDetail(S.items[JV.open]);
+    JV.open = null;
+    var out = [el('div', { class: 'seg', style: 'margin-bottom:12px' }, [['track', 'المتابعة'], ['search', 'البحث'], ['cv', 'السيرة']].map(function (v) {
+      return el('button', { type: 'button', 'aria-pressed': String(JV.view === v[0]), onclick: function () { JV.view = v[0]; JV.adding = false; render(true); } }, [document.createTextNode(v[1])]);
     }))];
+    var days = lastSearchDays();
+    if (JV.view === 'track') {
+      if (JV.adding) return out.concat(jobForm(null));
+      var active = jobs.filter(function (x) { return ['applied', 'interview', 'offer'].indexOf(x.stage) !== -1; }).length;
+      out.push(el('div', { class: 'stats' }, [stat('محفوظة', jobs.filter(function (x) { return x.stage === 'saved'; }).length), stat('قيد التقديم', active), stat('آخر بحث', days == null ? '—' : days === 0 ? 'اليوم' : 'قبل ' + days + ' يوم', days == null || days >= 7 ? 'warn' : '', function () { JV.view = 'search'; render(true); })]));
+      out.push(el('div', { class: 'row', style: 'margin:8px 0' }, [btn('أضف وظيفة', function () { JV.adding = true; render(true); }, 'small primary')]));
+      O.STAGES.forEach(function (k) {
+        var list = jobs.filter(function (x) { return x.stage === k; }).sort(O.byWhen);
+        if (list.length) out.push(el('h2', { class: k === 'rejected' ? 'muted' : '', text: STAGE[k] + ' (' + list.length + ')' }), el('ul', {}, list.map(function (x) { return jobRow(x, cv); })));
+      });
+      if (!jobs.length) out.push(empty('لا وظائف بعد. ابحث من «البحث» ثم احفظ الإعلان المناسب هنا برابطه ونصه.'));
+      out.push(el('p', { class: 'note', text: 'OSAI لا يقدّم على أي وظيفة. تغيير المرحلة إلى «قدّمت» يطلب تأكيدك ويضيف موعد متابعة بعد أسبوع.' }));
+    } else if (JV.view === 'search') {
+      var titles = jobTitles(), ccs = jobCountries();
+      var ta = el('textarea', { dir: 'auto', id: 'jtitles', rows: '3', placeholder: 'المسميات التي تبحث عنها، كل مسمى في سطر', 'aria-label': 'المسميات', text: titles.join('\n'),
+        onchange: function () { lsSet('osai:jobtitles', ta.value); render(true); } });
+      out.push(el('h2', { text: 'المسميات' }), ta, el('h2', { text: 'الدول' }), el('div', { class: 'chips' }, ['SA', 'AE', 'QA'].map(function (k) {
+        var on = ccs.indexOf(k) !== -1;
+        return el('button', { type: 'button', 'aria-pressed': String(on), onclick: function () {
+          var n = on ? ccs.filter(function (c) { return c !== k; }) : ccs.concat([k]); lsSet('osai:jobcc', n.join(',')); render(true);
+        } }, [document.createTextNode(O.COUNTRY_INFO[k].ar)]);
+      })));
+      out.push(el('p', { class: 'note', text: days == null ? 'لم تبحث بعد. افتح الروابط أسبوعيًا: كل رابط يعرض إعلانات آخر 7 أيام.' : days >= 7 ? 'مرّ ' + days + ' يوم على آخر بحث. وقت البحث الأسبوعي.' : 'آخر بحث ' + (days === 0 ? 'اليوم' : 'قبل ' + days + ' يوم') + '.' }));
+      if (!titles.length) out.push(empty('اكتب مسمى واحدًا على الأقل في الخانة أعلاه.'));
+      titles.forEach(function (t) {
+        out.push(el('h3', { dir: 'auto', text: t }));
+        ccs.forEach(function (k) {
+          out.push(el('div', { class: 'row joblinks' }, [el('span', { text: O.COUNTRY_INFO[k].ar, style: 'min-width:64px' })].concat(O.jobLinks(t, k).map(function (l) {
+            return el('a', { class: 'small', href: l.url, target: '_blank', rel: 'noopener noreferrer', text: l.name, onclick: function () { lsSet('osai:jobsearch', String(Date.now())); setTimeout(function () { render(true); }, 300); } });
+          }))));
+        });
+      });
+    } else {
+      var ct = el('textarea', { dir: 'auto', id: 'cvtext', rows: '14', placeholder: 'انسخ نص سيرتك من ملف Word أو PDF والصقه هنا', 'aria-label': 'نص السيرة', text: cv ? cv.text : '' });
+      out.push(el('h2', { text: 'سيرتك الذاتية' }), el('p', { class: 'note', text: 'تُستخدم للمطابقة مع الإعلانات ولطلبات Claude عند الضغط فقط. تُحفظ في حسابك مثل بقية بياناتك.' }), ct,
+        el('div', { class: 'row', style: 'margin-top:10px' }, [btn('احفظ السيرة', function () {
+          var text = O.longText(ct.value, 30000);
+          if (!text) { toast('الصق نص السيرة أولًا'); return; }
+          if (cv) change(cv, { text: text }, 'حُدّثت السيرة الذاتية');
+          else commit('حُفظت السيرة الذاتية', additions([{ kind: 'cv', title: 'السيرة الذاتية', text: text }]));
+        }, 'primary'), cv ? el('small', { class: 'meta', text: 'آخر تحديث ' + new Intl.DateTimeFormat('ar-EG-u-nu-latn', { dateStyle: 'medium' }).format(new Date(cv.updated)) }) : null]));
+    }
+    return out;
+  }
+  function jobsHome() {
+    var jobs = O.live(S.items).filter(function (x) { return x.kind === 'job'; }), days = lastSearchDays();
+    var due = jobs.filter(function (x) { return x.date && x.date <= today() && ['saved', 'applied', 'interview'].indexOf(x.stage) !== -1; }).length;
+    var active = jobs.filter(function (x) { return ['applied', 'interview', 'offer'].indexOf(x.stage) !== -1; }).length;
+    var cap = due ? due + ' تحتاج متابعة اليوم' : days == null ? 'ابدأ البحث الأسبوعي' : days >= 7 ? 'مرّ ' + days + ' يوم على آخر بحث' : 'قيد التقديم';
+    return [el('button', { type: 'button', class: 'mod wide', onclick: function () { JV.open = null; JV.view = due || days == null || days < 7 ? 'track' : 'search'; go('jobs'); } }, [
+      el('span', { class: 'modic' }, [icon('jobs', 22)]), el('span', { class: 'modn', text: 'الوظائف' }), el('b', { text: String(due || active) }), el('span', { class: 'modc', text: cap })])];
   }
 
   /* ---------- المساعد ---------- */
@@ -1465,6 +1970,10 @@ try{var l=document.createElement('link');l.rel='apple-touch-icon';l.setAttribute
   function startCloud() {
     var first = true;
     auth = FB.auth();
+    auth.getRedirectResult().then(function (r) {
+      var want = null; try { want = sessionStorage.getItem('osai:gmwant'); sessionStorage.removeItem('osai:gmwant'); } catch (e) {}
+      if (want && gmGotToken(r)) { S.tab = 'mail'; render(true); }
+    }).catch(function () {});
     auth.onAuthStateChanged(function (user) {
       if (!first) { location.reload(); return; }
       first = false;
