@@ -254,7 +254,7 @@ try{var l=document.createElement('link');l.rel='apple-touch-icon';l.setAttribute
   <textarea id="backup" dir="ltr" rows="5" placeholder="لاستعادة نسخة: الصق نصها هنا أو اختر الملف" aria-label="نص النسخة الاحتياطية" style="margin-top:8px"></textarea>
   <div class="row" style="margin-top:8px"><input type="file" id="file" accept=".json,application/json" aria-label="ملف النسخة"><button type="button" id="import">استورد</button></div>
   <h2>في هذه النسخة</h2>
-  <p class="note"><b>OSAI 0.14</b> · لا توجد تنبيهات أو منبهات بعد: الموعد يظهر في الصفحة ولا يرنّ. القرآن والتعلّم لم يُبنَيا بعد. الإملاء الصوتي في الصفحة الرئيسية.</p>
+  <p class="note"><b>OSAI 0.14.1</b> · لا توجد تنبيهات أو منبهات بعد: الموعد يظهر في الصفحة ولا يرنّ. القرآن والتعلّم لم يُبنَيا بعد. الإملاء الصوتي في الصفحة الرئيسية.</p>
 </section>
 <form class="composer" id="composer" autocomplete="off">
   <input type="text" id="cmp" dir="auto" enterkeyhint="send" placeholder="اكتب أو تحدث…" aria-label="إدخال سريع">
@@ -1863,34 +1863,48 @@ try{var l=document.createElement('link');l.rel='apple-touch-icon';l.setAttribute
     if (save) quickSave();
   }
   function vabort() { var r = rec; if (!r) return; clearTimeout(vtimer); rec = null; vui(false); try { r.abort(); } catch (e) {} }
-  function vstart() {
-    if (!SR) { toast('الإملاء غير مدعوم هنا. استخدم ميكروفون لوحة المفاتيح.'); try { $('cmp').focus(); } catch (e) {} return; }
-    if (navigator.onLine === false) { toast('الإملاء يحتاج إنترنت.'); return; }
-    var r = new SR(), join = function (a, b) { return a && b ? a + (/\s$/.test(a) ? '' : ' ') + b : a + b; };
+  var vstopping = false, vheard = false, vt0 = 0, vrestarts = 0;
+  function vjoin(a, b) { return a && b ? a + (/\s$/.test(a) ? '' : ' ') + b : a + b; }
+  function vlisten() {
+    var r = new SR();
     r.lang = 'ar-SA'; r.continuous = true; r.interimResults = true;
     vbase = $('cmp').value; vfin = '';
     r.onresult = function (e) {
       if (rec !== r) return;
+      vheard = true;
       var interim = '';
       for (var i = e.resultIndex; i < e.results.length; i++) {
         var t = e.results[i][0].transcript;
-        if (e.results[i].isFinal) vfin = join(vfin, t.trim()); else interim += t;
+        if (e.results[i].isFinal) vfin = vjoin(vfin, t.trim()); else interim += t;
       }
-      $('cmp').value = join(join(vbase, vfin), interim.trim());
+      $('cmp').value = vjoin(vjoin(vbase, vfin), interim.trim());
     };
-    r.onerror = function (e) { if (rec === r) { clearTimeout(vtimer); rec = null; vui(false); if (e.error !== 'aborted') toast(V_ERR[e.error] || 'تعذّر الإملاء.'); } };
-    var heard = false, t0 = Date.now(); r.onaudiostart = r.onspeechstart = function () { heard = true; };
+    r.onerror = function (e) { if (rec === r) { clearTimeout(vtimer); rec = null; vui(false); if (e.error !== 'aborted' && e.error !== 'no-speech') toast(V_ERR[e.error] || 'تعذّر الإملاء.'); else if (e.error === 'no-speech') { vnone(); } } };
+    r.onaudiostart = r.onspeechstart = function () { vheard = true; };
     r.onend = function () {
-      var empty = rec === r && !$('cmp').value.trim() && !heard && Date.now() - t0 < 6000;
+      if (rec !== r) return;
+      /* انتهت الجلسة من تلقاء نفسها (بعض المتصفحات توقفها عند أول صمت): نكمل الاستماع حتى يضغط المستخدم المايك */
+      if (!vstopping && vrestarts < 20 && Date.now() - vt0 > 700) {
+        vrestarts++; var keep = $('cmp').value;
+        try { rec = null; vlisten(); $('cmp').value = keep; vbase = keep; return; } catch (e) {}
+      }
+      var none = !$('cmp').value.trim() && !vheard;
       vend(r, true);
-      if (empty) { toast('ما التقط التطبيق صوتك. على الآيفون اضغط مايك لوحة المفاتيح داخل الخانة.'); try { $('cmp').focus(); } catch (e) {} }
+      if (none) vnone();
     };
-    rec = r;
+    rec = r; vt0 = Date.now();
     try { r.start(); vui(true); } catch (e) { rec = null; vui(false); toast('تعذّر تشغيل الميكروفون.'); }
+  }
+  function vnone() { toast('ما التقط التطبيق صوتك. اضغط مايك لوحة المفاتيح داخل الخانة وتكلم.'); try { $('cmp').focus(); } catch (e) {} }
+  function vstart() {
+    if (!SR) { toast('الإملاء غير مدعوم هنا. استخدم ميكروفون لوحة المفاتيح.'); try { $('cmp').focus(); } catch (e) {} return; }
+    if (navigator.onLine === false) { toast('الإملاء يحتاج إنترنت.'); return; }
+    vstopping = false; vheard = false; vrestarts = 0;
+    vlisten();
   }
   function vtoggle() {
     if (!rec) { vstart(); return; }
-    var r = rec; try { r.stop(); } catch (e) {}
+    var r = rec; vstopping = true; try { r.stop(); } catch (e) {}
     vtimer = setTimeout(function () { vend(r, true); }, 2500);
   }
   $('mic').addEventListener('click', vtoggle);
