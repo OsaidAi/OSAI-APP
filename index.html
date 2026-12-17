@@ -182,6 +182,8 @@ li{border-bottom-color:var(--line)}
 .hr.now::before{content:"";position:absolute;inset-inline:46px 0;top:-1px;height:2px;background:var(--accent);box-shadow:0 0 8px var(--accent)}
 .calnav,.calseg,.calgrid,.calstrip{max-width:100%;box-sizing:border-box}
 .calnav b{min-width:0}
+.composer .send{background:var(--accent);border:0;color:#fff}
+.composer .send svg{fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
 </style>
 </head>
 <body>
@@ -233,11 +235,12 @@ try{var l=document.createElement('link');l.rel='apple-touch-icon';l.setAttribute
   <textarea id="backup" dir="ltr" rows="5" placeholder="لاستعادة نسخة: الصق نصها هنا أو اختر الملف" aria-label="نص النسخة الاحتياطية" style="margin-top:8px"></textarea>
   <div class="row" style="margin-top:8px"><input type="file" id="file" accept=".json,application/json" aria-label="ملف النسخة"><button type="button" id="import">استورد</button></div>
   <h2>في هذه النسخة</h2>
-  <p class="note"><b>OSAI 0.10</b> · لا توجد تنبيهات أو منبهات بعد: الموعد يظهر في الصفحة ولا يرنّ. القرآن والتعلّم لم يُبنَيا بعد. الإملاء الصوتي في الصفحة الرئيسية.</p>
+  <p class="note"><b>OSAI 0.11</b> · لا توجد تنبيهات أو منبهات بعد: الموعد يظهر في الصفحة ولا يرنّ. القرآن والتعلّم لم يُبنَيا بعد. الإملاء الصوتي في الصفحة الرئيسية.</p>
 </section>
 <form class="composer" id="composer" autocomplete="off">
   <input type="text" id="cmp" dir="auto" enterkeyhint="send" placeholder="اكتب أو تحدث…" aria-label="إدخال سريع">
   <button type="button" class="mic" id="mic" aria-pressed="false" aria-label="تحدث"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
+  <button type="submit" class="send" id="send" aria-label="إرسال"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
   <button type="button" class="plus" id="fab" aria-label="إضافة تفصيلية">+</button>
 </form>
 <nav id="tabs" role="tablist" aria-label="الأقسام"></nav>
@@ -558,7 +561,7 @@ try{var l=document.createElement('link');l.rel='apple-touch-icon';l.setAttribute
     for (var i = 0; i < CMD_KINDS.length && !kind; i++) {
       for (var j = 0; j < CMD_KINDS[i][1].length; j++) {
         m = new RegExp('^' + A(CMD_KINDS[i][1][j]) + '(?=\\s|$|[:،,])').exec(rest);
-        if (m) { kind = CMD_KINDS[i][0]; kw = CMD_KINDS[i][1][j]; rest = rest.slice(m[0].length).replace(/^[\s:،,]+/, ''); if (kind === 'task' && CMD_KINDS[i][1][j] === 'ذكرني') rest = rest.replace(new RegExp('^(?:' + A('ان') + '|ب)\\s*'), ''); break; }
+        if (m) { kind = CMD_KINDS[i][0]; kw = CMD_KINDS[i][1][j]; rest = rest.slice(m[0].length).replace(/^[\s:،,]+/, ''); if (kind === 'task' && CMD_KINDS[i][1][j] === 'ذكرني') rest = rest.replace(new RegExp('^(?:' + A('ان') + '|ب(?=\\s))\\s*'), ''); break; }
       }
     }
     var inferred = false;
