@@ -22,6 +22,15 @@ header{display:flex;align-items:center;gap:10px}
 .drow[aria-current=true]{background:var(--accent);color:var(--accent-ink)}
 .drow[disabled]{opacity:.45}
 .drow small{margin-inline-start:auto;font-size:11px;opacity:.8}
+
+.yeargrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-bottom:14px}
+.ymon{border:1px solid var(--line);background:var(--panel);color:inherit;border-radius:16px;padding:10px;text-align:start;font:inherit}
+.ymon b{display:block;margin-bottom:6px;font-size:14px}
+.ygrid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px;font-size:9.5px;text-align:center;font-variant-numeric:tabular-nums}
+.ymd{padding:2px 0;border-radius:50%;opacity:.7}
+.ymd.has{background:var(--accent);color:var(--accent-ink);opacity:1}
+.ymd.istoday{outline:1px solid var(--accent);opacity:1}
+.calseg button{font-size:13px}
 </style>
 <title>OSAI</title>
 <meta name="claude:search" content="OSAI is an Arabic personal assistant page for tasks, appointments, goals, projects and quick capture. You add items or ask Claude in plain Arabic, search, undo and back up. Right-to-left, dark black and silver with a purple accent; also a to-do planner or dashboard.">
@@ -269,7 +278,7 @@ try{var l=document.createElement('link');l.rel='apple-touch-icon';l.setAttribute
   <textarea id="backup" dir="ltr" rows="5" placeholder="لاستعادة نسخة: الصق نصها هنا أو اختر الملف" aria-label="نص النسخة الاحتياطية" style="margin-top:8px"></textarea>
   <div class="row" style="margin-top:8px"><input type="file" id="file" accept=".json,application/json" aria-label="ملف النسخة"><button type="button" id="import">استورد</button></div>
   <h2>في هذه النسخة</h2>
-  <p class="note"><b>OSAI 0.16</b> · لا توجد تنبيهات أو منبهات بعد: الموعد يظهر في الصفحة ولا يرنّ. القرآن والتعلّم لم يُبنَيا بعد. الإملاء الصوتي في الصفحة الرئيسية.</p>
+  <p class="note"><b>OSAI 0.17</b> · لا توجد تنبيهات أو منبهات بعد: الموعد يظهر في الصفحة ولا يرنّ. القرآن والتعلّم لم يُبنَيا بعد. الإملاء الصوتي في الصفحة الرئيسية.</p>
 </section>
 <form class="composer" id="composer" autocomplete="off">
   <input type="text" id="cmp" dir="auto" enterkeyhint="send" placeholder="اكتب أو تحدث…" aria-label="إدخال سريع">
@@ -1090,14 +1099,14 @@ try{var l=document.createElement('link');l.rel='apple-touch-icon';l.setAttribute
   function calSet(patch) { Object.assign(S.cal, patch); S.editing = null; S.open = null; render(true); }
   function calShift(n) {
     var c = S.cal;
-    if (c.view === 'month') {
-      var ym = O.addMonths(c.sel.slice(0, 7) + '-01', n).slice(0, 7), last = new Date(+ym.slice(0, 4), +ym.slice(5), 0).getDate(), d = Math.min(+c.sel.slice(8), last);
+    if (c.view === 'month' || c.view === 'year') {
+      var ym = O.addMonths(c.sel.slice(0, 7) + '-01', c.view === 'year' ? 12 * n : n).slice(0, 7), last = new Date(+ym.slice(0, 4), +ym.slice(5), 0).getDate(), d = Math.min(+c.sel.slice(8), last);
       calSet({ sel: ym + '-' + (d < 10 ? '0' : '') + d });
     } else calSet({ sel: O.addDays(c.sel, c.view === 'week' ? 7 * n : n) });
   }
   function calView(all) {
     var c = S.cal, out = [];
-    out.push(el('div', { class: 'seg calseg', role: 'group', 'aria-label': 'العرض' }, [['month', 'شهر'], ['week', 'أسبوع'], ['day', 'يوم'], ['list', 'قائمة']].map(function (v) {
+    out.push(el('div', { class: 'seg calseg', role: 'group', 'aria-label': 'العرض' }, [['month', 'شهر'], ['week', 'أسبوع'], ['day', 'يوم'], ['year', 'سنة'], ['list', 'قائمة']].map(function (v) {
       return el('button', { type: 'button', 'aria-pressed': String(c.view === v[0]), onclick: function () { calSet({ view: v[0] }); } }, [document.createTextNode(v[1])]);
     })));
     if (c.view === 'list') {
@@ -1106,13 +1115,30 @@ try{var l=document.createElement('link');l.rel='apple-touch-icon';l.setAttribute
       if (out.length === 1) out.push(empty('لا توجد مواعيد. اكتب «موعد …» أو اضغط +.'));
       return out;
     }
-    var title = c.view === 'month' ? new Intl.DateTimeFormat('ar-EG-u-nu-latn', { month: 'long', year: 'numeric' }).format(calDate(c.sel)) : c.view === 'day' ? longDay(c.sel) : (function () {
+    var title = c.view === 'year' ? c.sel.slice(0, 4) : c.view === 'month' ? new Intl.DateTimeFormat('ar-EG-u-nu-latn', { month: 'long', year: 'numeric' }).format(calDate(c.sel)) : c.view === 'day' ? longDay(c.sel) : (function () {
       var ws = O.addDays(c.sel, -calDate(c.sel).getDay()), we = O.addDays(ws, 6), f = function (x) { return new Intl.DateTimeFormat('ar-EG-u-nu-latn', { day: 'numeric', month: 'long' }).format(calDate(x)); };
       return f(ws) + ' – ' + f(we);
     })();
     var prev = btn('›', function () { calShift(-1); }, 'calarrow'), next = btn('‹', function () { calShift(1); }, 'calarrow');
     prev.setAttribute('aria-label', 'السابق'); next.setAttribute('aria-label', 'التالي');
     out.push(el('div', { class: 'calnav' }, [prev, el('b', { text: title }), next, btn('اليوم', function () { calSet({ sel: today() }); }, 'small')]));
+    if (c.view === 'year') {
+      var yy = +c.sel.slice(0, 4), MN = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'], months = [];
+      for (var mo = 1; mo <= 12; mo++) {
+        var mm = (mo < 10 ? '0' : '') + mo, first0 = new Date(yy, mo - 1, 1, 12).getDay(), dim0 = new Date(yy, mo, 0).getDate(), cells0 = [];
+        for (var q = 0; q < first0; q++) cells0.push(el('span', { class: 'blank' }));
+        for (var d0 = 1; d0 <= dim0; d0++) {
+          var ds0 = yy + '-' + mm + '-' + (d0 < 10 ? '0' : '') + d0;
+          cells0.push(el('span', { class: 'ymd' + (calItems(all, ds0).length ? ' has' : '') + (ds0 === today() ? ' istoday' : ''), text: String(d0) }));
+        }
+        (function (mm2) {
+          var card = el('button', { type: 'button', class: 'ymon', onclick: function () { calSet({ view: 'month', sel: yy + '-' + mm2 + '-01' }); } }, [el('b', { text: MN[+mm2 - 1] }), el('span', { class: 'ygrid' }, cells0)]);
+          card.setAttribute('aria-label', MN[+mm2 - 1] + ' ' + yy); months.push(card);
+        })(mm);
+      }
+      out.push(el('div', { class: 'yeargrid' }, months));
+      return out;
+    }
     var pick = function (d, inner, cls, label) {
       var b = el('button', { type: 'button', class: 'cday ' + (cls || ''), 'aria-pressed': String(d === c.sel), onclick: function () { calSet({ sel: d }); } }, inner);
       b.setAttribute('aria-label', label || longDay(d)); return b;
