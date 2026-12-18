@@ -8,7 +8,21 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="theme-color" content="#08080a">
 <link rel="manifest" href="manifest.webmanifest">
-<style>[hidden]{display:none!important}body{margin:0}</style>
+<style>[hidden]{display:none!important}body{margin:0}
+.menubtn{width:42px;height:42px;border-radius:14px;border:1px solid var(--line);background:var(--panel);color:inherit;display:flex;align-items:center;justify-content:center;flex:none}
+.menubtn svg,.drawer svg{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+header{display:flex;align-items:center;gap:10px}
+.drawer{position:fixed;top:0;bottom:0;inset-inline-start:0;width:min(320px,86vw);z-index:40;background:linear-gradient(170deg,var(--card1),var(--bg));border-inline-end:1px solid var(--line);padding:calc(14px + env(safe-area-inset-top,0px)) 14px calc(14px + env(safe-area-inset-bottom,0px));overflow-y:auto;box-shadow:0 0 40px #000a}
+#dscrim{z-index:35}
+.dhead{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.dhead button{width:40px;height:40px;border:0;background:transparent;color:inherit;font-size:26px}
+.drawer ul{list-style:none;margin:0;padding:0}
+.drawer h3{font-size:12px;color:var(--muted);margin:16px 6px 4px;font-weight:600}
+.drow{width:100%;display:flex;align-items:center;gap:12px;border:0;background:transparent;color:inherit;padding:12px 8px;border-radius:14px;font:inherit;font-size:16px;text-align:start}
+.drow[aria-current=true]{background:var(--accent);color:var(--accent-ink)}
+.drow[disabled]{opacity:.45}
+.drow small{margin-inline-start:auto;font-size:11px;opacity:.8}
+</style>
 <title>OSAI</title>
 <meta name="claude:search" content="OSAI is an Arabic personal assistant page for tasks, appointments, goals, projects and quick capture. You add items or ask Claude in plain Arabic, search, undo and back up. Right-to-left, dark black and silver with a purple accent; also a to-do planner or dashboard.">
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -213,6 +227,7 @@ try{var l=document.createElement('link');l.rel='apple-touch-icon';l.setAttribute
 </script>
 <div class="wrap" dir="rtl" lang="ar">
 <header>
+  <button type="button" class="menubtn" id="menuBtn" aria-label="كل الأقسام" aria-expanded="false"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
   <svg class="logo" viewBox="0 0 150 34" role="img" aria-label="OSAI">
     <ellipse cx="17" cy="17" rx="14" ry="14.5"/>
     <path d="M64 6 C58 1 43 2 43 10 C43 18 64 15 64 24 C64 33 47 33 42 28"/>
@@ -254,7 +269,7 @@ try{var l=document.createElement('link');l.rel='apple-touch-icon';l.setAttribute
   <textarea id="backup" dir="ltr" rows="5" placeholder="لاستعادة نسخة: الصق نصها هنا أو اختر الملف" aria-label="نص النسخة الاحتياطية" style="margin-top:8px"></textarea>
   <div class="row" style="margin-top:8px"><input type="file" id="file" accept=".json,application/json" aria-label="ملف النسخة"><button type="button" id="import">استورد</button></div>
   <h2>في هذه النسخة</h2>
-  <p class="note"><b>OSAI 0.14.1</b> · لا توجد تنبيهات أو منبهات بعد: الموعد يظهر في الصفحة ولا يرنّ. القرآن والتعلّم لم يُبنَيا بعد. الإملاء الصوتي في الصفحة الرئيسية.</p>
+  <p class="note"><b>OSAI 0.15</b> · لا توجد تنبيهات أو منبهات بعد: الموعد يظهر في الصفحة ولا يرنّ. القرآن والتعلّم لم يُبنَيا بعد. الإملاء الصوتي في الصفحة الرئيسية.</p>
 </section>
 <form class="composer" id="composer" autocomplete="off">
   <input type="text" id="cmp" dir="auto" enterkeyhint="send" placeholder="اكتب أو تحدث…" aria-label="إدخال سريع">
@@ -264,6 +279,8 @@ try{var l=document.createElement('link');l.rel='apple-touch-icon';l.setAttribute
 </form>
 <nav id="tabs" role="tablist" aria-label="الأقسام"></nav>
 <div class="scrim" id="scrim" hidden></div>
+<div class="scrim" id="dscrim" hidden></div>
+<nav class="drawer" id="drawer" hidden aria-label="كل الأقسام"><div class="dhead"><b>الأقسام</b><button type="button" id="dclose" aria-label="إغلاق">×</button></div><ul id="dlist"></ul></nav>
 <section class="sheet" id="sheet" role="dialog" aria-label="إضافة" hidden>
   <div class="seg" id="mode" role="group" aria-label="الوضع" hidden>
     <button type="button" data-m="add" aria-pressed="true">إضافة</button>
@@ -1907,6 +1924,33 @@ try{var l=document.createElement('link');l.rel='apple-touch-icon';l.setAttribute
     var r = rec; vstopping = true; try { r.stop(); } catch (e) {}
     vtimer = setTimeout(function () { vend(r, true); }, 2500);
   }
+
+  /* ---------- القائمة الجانبية: كل الأقسام ---------- */
+  var DRAWER = [
+    ['الرئيسية', [['today', 'اليوم', 'today'], ['task', 'المهام', 'task'], ['event', 'التقويم', 'event'], ['goals', 'الأهداف', 'goals'], ['money', 'المال', 'money']]],
+    ['الاطلاع', [['news', 'الأخبار', 'news'], ['mail', 'البريد', 'mail'], ['jobs', 'الوظائف', 'jobs']]],
+    ['النظام', [['inbox', 'الوارد', 'inbox'], ['log', 'السجل', 'log'], ['trash', 'المحذوفات', 'trash'], ['settings', 'الإعدادات', 'settings']]],
+    ['قريبًا', [[null, 'الصحة واللياقة'], [null, 'القرآن والعبادات'], [null, 'التسوق والمنزل'], [null, 'الذاكرة الشخصية']]]
+  ];
+  function drawerOpen(on) {
+    $('drawer').hidden = $('dscrim').hidden = !on; $('menuBtn').setAttribute('aria-expanded', String(on));
+    if (on) {
+      var n = inboxCount();
+      $('dlist').replaceChildren.apply($('dlist'), DRAWER.reduce(function (acc, g) {
+        acc.push(el('h3', { text: g[0] }));
+        g[1].forEach(function (r) {
+          var ic = r[2] && ICONS[r[2]] ? icon(r[2], 22) : null;
+          acc.push(el('li', {}, [el('button', Object.assign({ type: 'button', class: 'drow' }, r[0] ? { 'aria-current': String(S.tab === r[0]), onclick: function () { drawerOpen(false); go(r[0]); } } : { disabled: 'disabled' }),
+            [ic, el('span', { text: r[1] }), !r[0] ? el('small', { text: 'قريبًا' }) : (r[0] === 'inbox' && n ? el('span', { class: 'badge', text: String(n) }) : null)])]));
+        });
+        return acc;
+      }, []));
+    }
+  }
+  $('menuBtn').addEventListener('click', function () { drawerOpen($('drawer').hidden); });
+  $('dclose').addEventListener('click', function () { drawerOpen(false); });
+  $('dscrim').addEventListener('click', function () { drawerOpen(false); });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !$('drawer').hidden) drawerOpen(false); });
   $('mic').addEventListener('click', vtoggle);
   $('composer').addEventListener('submit', function (e) {
     e.preventDefault();
