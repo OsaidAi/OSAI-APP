@@ -269,7 +269,7 @@ try{var l=document.createElement('link');l.rel='apple-touch-icon';l.setAttribute
   <textarea id="backup" dir="ltr" rows="5" placeholder="لاستعادة نسخة: الصق نصها هنا أو اختر الملف" aria-label="نص النسخة الاحتياطية" style="margin-top:8px"></textarea>
   <div class="row" style="margin-top:8px"><input type="file" id="file" accept=".json,application/json" aria-label="ملف النسخة"><button type="button" id="import">استورد</button></div>
   <h2>في هذه النسخة</h2>
-  <p class="note"><b>OSAI 0.15</b> · لا توجد تنبيهات أو منبهات بعد: الموعد يظهر في الصفحة ولا يرنّ. القرآن والتعلّم لم يُبنَيا بعد. الإملاء الصوتي في الصفحة الرئيسية.</p>
+  <p class="note"><b>OSAI 0.16</b> · لا توجد تنبيهات أو منبهات بعد: الموعد يظهر في الصفحة ولا يرنّ. القرآن والتعلّم لم يُبنَيا بعد. الإملاء الصوتي في الصفحة الرئيسية.</p>
 </section>
 <form class="composer" id="composer" autocomplete="off">
   <input type="text" id="cmp" dir="auto" enterkeyhint="send" placeholder="اكتب أو تحدث…" aria-label="إدخال سريع">
@@ -1273,7 +1273,7 @@ try{var l=document.createElement('link');l.rel='apple-touch-icon';l.setAttribute
 
 
   /* ---------- الأخبار (RSS عبر وسيط Cloudflare) ---------- */
-  var NEWS = [['sports', 'الرياضة'], ['markets', 'الأسواق'], ['world', 'العالم'], ['tech', 'التقنية'], ['games', 'الألعاب'], ['health', 'الصحة'], ['trends', 'الترند']];
+  var NEWS = [['top', 'الأهم'], ['world', 'العالم'], ['sports', 'الرياضة'], ['markets', 'الأعمال والأسواق'], ['tech', 'التقنية'], ['health', 'الصحة'], ['science', 'العلوم'], ['games', 'الألعاب'], ['trends', 'الترند']];
   var newsCat = 'foryou', newsBusy = false, newsErr = '', newsEdit = false;
   function newsUrl() { var u = (lsGet('osai:newsurl') || '').trim(); return /^https:\/\//.test(u) ? u.replace(/\/+$/, '') : ''; }
   function newsCache(c) { try { return JSON.parse(lsGet('osai:news:' + c) || 'null'); } catch (e) { return null; } }

@@ -2,14 +2,18 @@
 // It only fetches the fixed feed list below, so it cannot be used as an open proxy.
 // No keys or secrets are stored here.
 const ALLOWED_ORIGINS = ['https://osaidai.github.io'];
-const gn = (q) => 'https://news.google.com/rss/search?hl=ar&gl=SA&ceid=SA:ar&q=' + encodeURIComponent(q + ' when:2d');
+const AR = 'hl=ar&gl=SA&ceid=SA:ar';
+const gn = (q) => 'https://news.google.com/rss/search?' + AR + '&q=' + encodeURIComponent(q + ' when:2d');
+const topic = (t) => 'https://news.google.com/rss/headlines/section/topic/' + t + '?' + AR;
 const FEEDS = {
-  sports: gn('ريال مدريد OR الاتحاد السعودي OR دوري أبطال أوروبا OR NBA OR NFL OR UFC OR تنس'),
-  markets: gn('سعر الذهب OR الدولار OR أسواق الأسهم'),
-  world: gn('أخبار دولية OR السياسة الدولية'),
-  tech: gn('الذكاء الاصطناعي OR تقنية OR هندسة'),
-  games: gn('PlayStation OR بلايستيشن'),
-  health: gn('أبحاث طبية OR الصحة'),
+  top: 'https://news.google.com/rss?' + AR,
+  world: topic('WORLD'),
+  sports: topic('SPORTS'),
+  markets: topic('BUSINESS'),
+  tech: topic('TECHNOLOGY'),
+  health: topic('HEALTH'),
+  science: topic('SCIENCE'),
+  games: gn('ألعاب فيديو OR PlayStation OR Xbox OR Nintendo'),
   trends: 'https://trends.google.com/trending/rss?geo=SA'
 };
 export default {
