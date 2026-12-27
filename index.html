@@ -40,6 +40,14 @@ header{display:flex;align-items:center;gap:10px}
 .hcard span{display:block;font-size:12px;opacity:.75}
 .hcard b{font-size:20px}
 .card{border:1px solid var(--line);border-radius:16px;padding:12px;margin-bottom:12px;background:var(--panel)}
+
+.bars{display:flex;gap:6px;align-items:flex-end;height:120px;padding:6px 2px;border-bottom:1px solid var(--line);margin-bottom:6px}
+.bcol{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:4px;height:100%}
+.bpair{flex:1;width:100%;display:flex;gap:2px;align-items:flex-end;justify-content:center}
+.bpair i{display:block;width:40%;max-width:16px;min-height:2px;border-radius:4px 4px 0 0}
+.bi{background:#3fb98a}.be{background:var(--accent)}.bexp{color:var(--accent)}
+.bcol small{font-size:10px;opacity:.7;white-space:nowrap}
+.cmp{border-collapse:collapse;min-width:560px;width:100%}.cmp th,.cmp td{padding:8px;border-bottom:1px solid var(--line);text-align:start;vertical-align:top;font-size:13px}.cmp tr.chosen{background:rgba(124,92,255,.14)}.miniform textarea{font:inherit}
 </style>
 <title>OSAI</title>
 <meta name="claude:search" content="OSAI is an Arabic personal assistant page for tasks, appointments, goals, projects and quick capture. You add items or ask Claude in plain Arabic, search, undo and back up. Right-to-left, dark black and silver with a purple accent; also a to-do planner or dashboard.">
@@ -287,7 +295,7 @@ try{var l=document.createElement('link');l.rel='apple-touch-icon';l.setAttribute
   <textarea id="backup" dir="ltr" rows="5" placeholder="لاستعادة نسخة: الصق نصها هنا أو اختر الملف" aria-label="نص النسخة الاحتياطية" style="margin-top:8px"></textarea>
   <div class="row" style="margin-top:8px"><input type="file" id="file" accept=".json,application/json" aria-label="ملف النسخة"><button type="button" id="import">استورد</button></div>
   <h2>في هذه النسخة</h2>
-  <p class="note"><b>OSAI 0.18.2</b> · لا توجد تنبيهات أو منبهات بعد: الموعد يظهر في الصفحة ولا يرنّ. القرآن والتعلّم لم يُبنَيا بعد. الإملاء الصوتي في الصفحة الرئيسية.</p>
+  <p class="note"><b>OSAI 0.20</b> · لا توجد تنبيهات أو منبهات بعد: الموعد يظهر في الصفحة ولا يرنّ. القرآن والتعلّم لم يُبنَيا بعد. الإملاء الصوتي في الصفحة الرئيسية.</p>
 </section>
 <form class="composer" id="composer" autocomplete="off">
   <input type="text" id="cmp" dir="auto" enterkeyhint="enter" placeholder="اكتب أو تحدث…" aria-label="إدخال سريع">
@@ -324,6 +332,8 @@ try{var l=document.createElement('link');l.rel='apple-touch-icon';l.setAttribute
       <label id="catLabel" hidden><span id="catText">الفئة</span> <input type="text" dir="auto" id="cat" list="cats" style="width:150px"></label>
       <datalist id="cats"></datalist>
       <label id="repeatLabel" hidden>التكرار <select id="repeat"><option value="none">لا يتكرر</option><option value="monthly">شهريًا</option><option value="yearly">سنويًا</option></select></label>
+      <label id="btypeLabel" hidden>النوع <select id="btype"><option value="">التزام عادي</option><option value="subscription">اشتراك</option><option value="installment">قسط</option></select></label>
+      <label id="btotalLabel" hidden>عدد الأقساط <input type="text" inputmode="numeric" dir="ltr" id="btotal" style="width:90px"></label>
       <label id="parentLabel" hidden>تابعة لـ <select id="parent" aria-label="تابعة لـ"></select></label>
     </div>
     <div class="row"><button type="button" class="primary" id="save">احفظ</button><button type="button" id="cancel">إغلاق</button></div>
@@ -345,11 +355,11 @@ try{var l=document.createElement('link');l.rel='apple-touch-icon';l.setAttribute
   var KINDS = ['inbox', 'task', 'event'];
   var STRUCT = ['goal', 'project'];
   var MONEY = ['expense', 'income', 'bill', 'budget'];
-  var PARENTED = ['task', 'project', 'expense', 'income'];
+  var PARENTED = ['task', 'project', 'expense', 'income', 'cand'];
   var JOBS = ['job', 'cv'];
   var STAGES = ['saved', 'applied', 'interview', 'offer', 'rejected'];
   var COUNTRIES = ['SA', 'AE', 'QA', 'OT'];
-  var ALL = KINDS.concat(STRUCT, MONEY, JOBS, ['health']);
+  var ALL = KINDS.concat(STRUCT, MONEY, JOBS, ['health', 'need', 'cand']);
   function validId(s) { return typeof s === 'string' && /^[A-Za-z0-9_-]{1,64}$/.test(s); }
 
   function normalize(s) {
@@ -415,7 +425,10 @@ try{var l=document.createElement('link');l.rel='apple-touch-icon';l.setAttribute
   function payBill(items, bill, newId, nowIso, today) {
     var tx = makeItem({ kind: 'expense', title: bill.title, amount: bill.amount, category: bill.category || 'التزامات', date: today }, newId, nowIso);
     var next = Object.assign({}, bill, { updated: nowIso });
-    if (bill.repeat === 'monthly') next.date = addMonths(bill.date, 1);
+    if (bill.btype === 'installment' && bill.total) {
+      next.paid = (bill.paid || 0) + 1;
+      if (next.paid >= bill.total) next.status = 'done'; else next.date = addMonths(bill.date, 1);
+    } else if (bill.repeat === 'monthly') next.date = addMonths(bill.date, 1);
     else if (bill.repeat === 'yearly') next.date = addMonths(bill.date, 12);
     else next.status = 'done';
     return [{ id: newId, before: null, after: tx }, { id: bill.id, before: bill, after: next }];
@@ -498,6 +511,133 @@ try{var l=document.createElement('link');l.rel='apple-touch-icon';l.setAttribute
     return { done: p.done, total: p.total, text: p.total ? p.done + ' من ' + p.total + ' مهام (' + p.pct + '%)' : 'لا مهام مرتبطة بعد' };
   }
 
+
+  /* تقرير الفترة: أسبوع (آخر 7 أيام) أو شهر أو سنة. الأعمدة = مجاميع حقيقية فقط. */
+  function moneyReport(items, period, anchor, today) {
+    var from, to, buckets = [], i;
+    if (period === 'week') { to = today; from = addDays(today, -6); for (i = 0; i < 7; i++) buckets.push({ key: addDays(from, i), label: addDays(from, i).slice(8), inc: 0, exp: 0 }); }
+    else if (period === 'year') { var y = anchor.slice(0, 4); from = y + '-01-01'; to = y + '-12-31'; for (i = 1; i <= 12; i++) buckets.push({ key: y + '-' + (i < 10 ? '0' : '') + i, label: String(i), inc: 0, exp: 0 }); }
+    else {
+      var ym = anchor.slice(0, 7), dim = new Date(+ym.slice(0, 4), +ym.slice(5), 0).getDate(); from = ym + '-01'; to = ym + '-' + dim;
+      for (i = 0; i < 5; i++) buckets.push({ key: i, label: (i * 7 + 1) + '–' + Math.min(dim, i * 7 + 7), inc: 0, exp: 0 });
+      buckets = buckets.filter(function (b) { return b.key * 7 + 1 <= dim; });
+    }
+    var inc = 0, exp = 0, cat = Object.create(null), proj = Object.create(null);
+    live(items).forEach(function (x) {
+      if ((x.kind !== 'income' && x.kind !== 'expense') || !x.date || x.date < from || x.date > to) return;
+      var c = cents(x.amount), b;
+      if (period === 'week') b = buckets[buckets.map(function (q) { return q.key; }).indexOf(x.date)];
+      else if (period === 'year') b = buckets[+x.date.slice(5, 7) - 1];
+      else b = buckets[Math.min(buckets.length - 1, Math.floor((+x.date.slice(8) - 1) / 7))];
+      if (x.kind === 'income') { inc += c; if (b) b.inc += c; }
+      else {
+        exp += c; if (b) b.exp += c;
+        var k = x.category || 'بلا فئة'; cat[k] = (cat[k] || 0) + c;
+        if (x.parent && items[x.parent] && !items[x.parent].deleted && items[x.parent].kind === 'project') proj[x.parent] = (proj[x.parent] || 0) + c;
+      }
+    });
+    var list = function (o, f) { return Object.keys(o).map(function (k) { return f(k, o[k] / 100); }).sort(function (a, b) { return b.total - a.total; }); };
+    return { from: from, to: to, income: inc / 100, expense: exp / 100, net: (inc - exp) / 100,
+      buckets: buckets.map(function (b) { return { label: b.label, income: b.inc / 100, expense: b.exp / 100 }; }),
+      byCat: list(cat, function (k, v) { return { category: k, total: v }; }), byProject: list(proj, function (k, v) { return { id: k, title: items[k].title, total: v }; }) };
+  }
+  /* معاملات تتكرر شهريًا بنفس الوصف والمبلغ: اقتراح فقط، لا يُنشأ شيء تلقائيًا */
+  function detectRecurring(items, today) {
+    var groups = Object.create(null), known = Object.create(null);
+    live(items).forEach(function (x) {
+      if (x.kind === 'bill') known[normalize(x.title)] = 1;
+      if (x.kind !== 'expense' || !x.date) return;
+      var k = normalize(x.title) + '|' + cents(x.amount);
+      (groups[k] = groups[k] || []).push(x);
+    });
+    var out = [];
+    Object.keys(groups).forEach(function (k) {
+      var g = groups[k].sort(function (a, b) { return a.date < b.date ? -1 : 1; });
+      if (g.length < 3 || known[normalize(g[0].title)]) return;
+      var gaps = [], i;
+      for (i = 1; i < g.length; i++) gaps.push((Date.parse(g[i].date) - Date.parse(g[i - 1].date)) / 86400000);
+      var ok = gaps.every(function (d) { return d >= 25 && d <= 35; });
+      if (!ok) return;
+      var last = g[g.length - 1];
+      out.push({ title: last.title, amount: last.amount, category: last.category || null, count: g.length, last: last.date, next: addMonths(last.date, 1) });
+    });
+    return out;
+  }
+
+
+  /* ---------- المشاريع (القسم 13): حقول إضافية تُنقّى هنا، وكل مشروع معزول بمعرّفه ---------- */
+  function projectPatch(f) {
+    var o = {}, t = function (v, n) { return cleanTitle(v).slice(0, n); };
+    if ('desc' in f) o.desc = longText(f.desc, 2000) || null;
+    if ('blockers' in f) o.blockers = longText(f.blockers, 1000) || null;
+    if ('next' in f) o.next = t(f.next, 200) || null;
+    if ('budget' in f) { var b = f.budget === null || f.budget === '' ? null : parseAmount(f.budget); if (f.budget !== null && f.budget !== '' && b === null) throw new Error('ميزانية المشروع: اكتب مبلغًا صحيحًا'); o.budget = b; }
+    if (Array.isArray(f.links)) o.links = f.links.filter(function (l) { return l && validLink(l.url); }).slice(0, 30).map(function (l) { return { t: t(l.t, 80) || l.url.slice(0, 40), url: l.url }; });
+    if (Array.isArray(f.decisions)) o.decisions = f.decisions.filter(function (d) { return d && t(d.text, 300) && typeof d.at === 'string' && d.at.length <= 40; }).slice(-60).map(function (d) { return { at: d.at, text: t(d.text, 300) }; });
+    if (Array.isArray(f.people)) o.people = f.people.filter(function (d) { return d && t(d.name, 80); }).slice(0, 30).map(function (d) { return { name: t(d.name, 80), role: t(d.role, 60) || null, contact: t(d.contact, 120) || null }; });
+    if (Array.isArray(f.stages)) o.stages = f.stages.filter(function (x) { return x && t(x.t, 120); }).slice(0, 30).map(function (x) { return { t: t(x.t, 120), done: !!x.done }; });
+    return o;
+  }
+  /* ملخص مشروع واحد فقط: لا يقرأ إلا العناصر التي parent = معرّفه */
+  function projectSummary(items, id, today) {
+    var p = items[id]; if (!p || p.deleted || p.kind !== 'project') return null;
+    var kids = live(items).filter(function (x) { return x.parent === id; });
+    var tasks = kids.filter(function (x) { return x.kind === 'task'; });
+    var open = tasks.filter(function (x) { return x.status !== 'done'; });
+    var done = tasks.length - open.length;
+    var stg = p.stages || [], sd = stg.filter(function (x) { return x.done; }).length;
+    var total = tasks.length + stg.length, dn = done + sd;
+    var spent = 0, earned = 0;
+    kids.forEach(function (x) { if (x.kind === 'expense') spent += cents(x.amount); else if (x.kind === 'income') earned += cents(x.amount); });
+    var overdue = open.filter(function (x) { return x.date && x.date < today; }).length;
+    var nxt = open.slice().sort(function (a, b) { return (a.date || '9') < (b.date || '9') ? -1 : 1; })[0];
+    return { tasksTotal: tasks.length, tasksDone: done, open: open.length, overdue: overdue, pct: total ? Math.round(dn * 100 / total) : 0,
+      spent: spent / 100, earned: earned / 100, budget: p.budget || null, left: p.budget ? (cents(p.budget) - spent) / 100 : null,
+      over: !!(p.budget && spent > cents(p.budget)), next: p.next || (nxt ? nxt.title : null), status: p.status };
+  }
+
+  /* ---------- المشتريات (القسم 14): لا أسعار مخترعة؛ كل سعر مدخل بتاريخ تحقق ---------- */
+  var PRICE_STALE_DAYS = 14;
+  function candPatch(f) {
+    var o = {}, t = function (v, n) { return cleanTitle(v).slice(0, n); };
+    if ('price' in f) { var pr = f.price === null || f.price === '' ? null : parseAmount(f.price); if (f.price !== null && f.price !== '' && pr === null) throw new Error('اكتب سعرًا صحيحًا'); o.price = pr; }
+    if ('priceDate' in f) o.priceDate = validDate(f.priceDate) ? f.priceDate : null;
+    if ('store' in f) o.store = t(f.store, 80) || null;
+    if ('link' in f) { if (f.link && !validLink(f.link)) throw new Error('الرابط يجب أن يبدأ بـ https://'); o.link = f.link || null; }
+    if ('warranty' in f) o.warranty = t(f.warranty, 80) || null;
+    if ('rating' in f) { var r = f.rating === '' || f.rating == null ? null : cleanNum(f.rating, 5); if (f.rating !== '' && f.rating != null && (r === null || r < 0 || r > 5)) throw new Error('التقييم من 0 إلى 5'); o.rating = r; }
+    if ('specs' in f) o.specs = longText(f.specs, 600) || null;
+    if ('pros' in f) o.pros = longText(f.pros, 300) || null;
+    if ('cons' in f) o.cons = longText(f.cons, 300) || null;
+    return o;
+  }
+  function needPatch(f) {
+    var o = {}, t = function (v, n) { return cleanTitle(v).slice(0, n); };
+    if ('budget' in f) { var b = f.budget === null || f.budget === '' ? null : parseAmount(f.budget); if (f.budget !== null && f.budget !== '' && b === null) throw new Error('الميزانية: اكتب مبلغًا صحيحًا'); o.budget = b; }
+    if ('criteria' in f) o.criteria = longText(f.criteria, 600) || null;
+    if ('chosen' in f) o.chosen = validId(f.chosen) ? f.chosen : null;
+    if ('bought' in f) o.bought = validDate(f.bought) ? f.bought : null;
+    if ('boughtExpense' in f) o.boughtExpense = validId(f.boughtExpense) ? f.boughtExpense : null;
+    return o;
+  }
+  function priceAge(c, today) {
+    if (c.price == null) return { state: 'none' };
+    if (!c.priceDate) return { state: 'unverified' };
+    var d = Math.round((Date.parse(today) - Date.parse(c.priceDate)) / 86400000);
+    return { state: d > PRICE_STALE_DAYS ? 'stale' : 'fresh', days: d };
+  }
+  /* ترتيب المرشحين: يبرز الأرخص والأعلى تقييمًا من المدخلات فقط */
+  function candList(items, needId, today) {
+    var list = live(items).filter(function (x) { return x.kind === 'cand' && x.parent === needId; });
+    var prices = list.filter(function (c) { return c.price != null; }).map(function (c) { return c.price; });
+    var minP = prices.length ? Math.min.apply(null, prices) : null;
+    var rated = list.filter(function (c) { return c.rating != null; }).map(function (c) { return c.rating; });
+    var maxR = rated.length ? Math.max.apply(null, rated) : null;
+    return list.sort(function (a, b) { return (a.price == null) - (b.price == null) || a.price - b.price; }).map(function (c) {
+      return { item: c, age: priceAge(c, today), cheapest: minP !== null && c.price === minP && prices.length > 1, topRated: maxR !== null && c.rating === maxR && rated.length > 1 };
+    });
+  }
+
   /* لا يُفرض تاريخ أو وقت؛ الموعد وحده يحتاج تاريخًا. */
   function makeItem(f, id, now) {
     var title = cleanTitle(f.title);
@@ -541,6 +681,12 @@ try{var l=document.createElement('link');l.rel='apple-touch-icon';l.setAttribute
     if (kind === 'cv') item.text = longText(f.text, 30000);
     if (kind === 'task' || kind === 'goal' || kind === 'project') { if (inList(DOMAINS, f.domain)) item.domain = f.domain; }
     if (kind === 'task' && (f.priority === 'high' || f.priority === 'low')) item.priority = f.priority;
+    if (kind === 'project') Object.assign(item, projectPatch(f));
+    if (kind === 'cand') {
+      if (!item.parent) throw new Error('المرشح يحتاج حاجة شراء');
+      Object.assign(item, candPatch(f));
+    }
+    if (kind === 'need') Object.assign(item, needPatch(f));
     if (kind === 'goal') {
       if (inList(HORIZONS, f.horizon)) item.horizon = f.horizon;
       if (inList(MEASURES, f.measure) && f.measure !== 'tasks') item.measure = f.measure;
@@ -558,7 +704,15 @@ try{var l=document.createElement('link');l.rel='apple-touch-icon';l.setAttribute
     if (money) {
       item.amount = amount;
       item.category = cleanTitle(f.category).slice(0, 40) || null;
-      if (kind === 'bill') item.repeat = f.repeat === 'monthly' || f.repeat === 'yearly' ? f.repeat : 'none';
+      if (kind === 'bill') {
+        item.repeat = f.repeat === 'monthly' || f.repeat === 'yearly' ? f.repeat : 'none';
+        if (f.btype === 'subscription' || f.btype === 'installment') item.btype = f.btype;
+        if (f.btype === 'installment') {
+          var tt = cleanNum(f.total, 600); if (tt && tt >= 1) item.total = Math.round(tt);
+          var pd = cleanNum(f.paid, 600); item.paid = pd ? Math.round(pd) : 0;
+          if (item.total && item.repeat === 'none') item.repeat = 'monthly';
+        }
+      }
     }
     return item;
   }
@@ -875,7 +1029,7 @@ try{var l=document.createElement('link');l.rel='apple-touch-icon';l.setAttribute
     validDate: validDate, validTime: validTime, makeItem: makeItem, convert: convert, apply: apply,
     invert: invert, trimLog: trimLog, live: live, byWhen: byWhen, dashboard: dashboard, plan: plan,
     confirmed: confirmed, parseBackup: parseBackup, DOMAINS: DOMAINS, HORIZONS: HORIZONS, MEASURES: MEASURES, HMETRICS: HMETRICS,
-    guessDomain: guessDomain, guessPriority: guessPriority, goalProgress: goalProgress, streak: streak };
+    guessDomain: guessDomain, guessPriority: guessPriority, moneyReport: moneyReport, projectPatch: projectPatch, projectSummary: projectSummary, candPatch: candPatch, needPatch: needPatch, candList: candList, priceAge: priceAge, detectRecurring: detectRecurring, goalProgress: goalProgress, streak: streak };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.OSAI = api;
 })(this);
 </script>
@@ -887,10 +1041,10 @@ try{var l=document.createElement('link');l.rel='apple-touch-icon';l.setAttribute
   var S = { items: {}, log: [], tab: 'today', kind: 'inbox', q: '', ready: false, pending: [], editing: null, open: null, mode: 'add', month: O.ymd(new Date()).slice(0, 7), cal: { view: 'month', sel: O.ymd(new Date()) } };
   var store = null, sample = null, downloads = null, ctl = null, toastTimer;
   var TABS = [['today', 'اليوم'], ['task', 'المهام'], ['event', 'التقويم'], ['goals', 'الأهداف'], ['money', 'المال'], ['more', 'المزيد']];
-  var MORE = ['health', 'news', 'mail', 'jobs', 'inbox', 'log', 'trash', 'settings'];
+  var MORE = ['projects', 'buy', 'health', 'news', 'mail', 'jobs', 'inbox', 'log', 'trash', 'settings'];
   var STATUS = { new: 'جديدة', doing: 'قيد التنفيذ', done: 'مكتملة', deferred: 'مؤجلة' };
   var STATUS_M = { new: 'جديد', doing: 'قيد التنفيذ', done: 'مكتمل', deferred: 'مؤجل' };
-  var KIND = { health: 'صحة', inbox: 'وارد', task: 'مهمة', event: 'موعد', goal: 'هدف', project: 'مشروع', expense: 'مصروف', income: 'دخل', bill: 'التزام', budget: 'ميزانية', job: 'وظيفة', cv: 'السيرة' };
+  var KIND = { health: 'صحة', inbox: 'وارد', task: 'مهمة', event: 'موعد', goal: 'هدف', project: 'مشروع', expense: 'مصروف', income: 'دخل', bill: 'التزام', budget: 'ميزانية', job: 'وظيفة', cv: 'السيرة', need: 'حاجة شراء', cand: 'مرشح' };
   var MONEY = O.MONEY;
   var PARENT_AS = { task: 'task', project: 'project', expense: 'task', income: 'task' };
   var DEFAULT_CATS = ['طعام', 'مواصلات', 'فواتير', 'تسوق', 'صحة', 'ترفيه', 'تعليم', 'أخرى'];
@@ -1024,7 +1178,7 @@ try{var l=document.createElement('link');l.rel='apple-touch-icon';l.setAttribute
   }
   function go(tab) {
     if (tab === 'news' && newsUrl() && (newsCat === 'foryou' ? newsOn().some(function (n) { return newsStale(n[0]); }) : newsStale(newsCat))) setTimeout(function () { newsLoad(newsCat); }, 0);
-    S.tab = tab; S.editing = null; S.open = null; S.q = ''; $('search').value = '';
+    S.tab = tab; S.editing = null; S.open = null; S.proj = null; S.need = null; S.q = ''; $('search').value = '';
     render(true); window.scrollTo(0, 0);
   }
   function inboxCount() { return O.live(S.items).filter(function (x) { return x.kind === 'inbox'; }).length; }
@@ -1149,6 +1303,204 @@ try{var l=document.createElement('link');l.rel='apple-touch-icon';l.setAttribute
     return out;
   }
 
+
+  /* ---------- تقارير المال ---------- */
+  function reportView() {
+    var per = S.mrp || 'month', r = O.moneyReport(S.items, per, S.month + '-01', today());
+    var out = [el('h2', { text: 'التقارير' }), el('div', { class: 'chips', role: 'group', 'aria-label': 'فترة التقرير' }, [['week', 'آخر 7 أيام'], ['month', 'الشهر'], ['year', 'السنة']].map(function (d) {
+      return el('button', { type: 'button', 'aria-pressed': String(per === d[0]), onclick: function () { S.mrp = d[0]; render(true); } }, [document.createTextNode(d[1])]);
+    }))];
+    var any = r.income || r.expense;
+    out.push(el('div', { class: 'meta', style: 'margin-bottom:6px' }, [el('span', { text: fmtDay(r.from) + ' إلى ' + fmtDay(r.to) }),
+      el('span', { text: 'دخل ' + fmtMoney(r.income) }), el('span', { text: 'مصروف ' + fmtMoney(r.expense) }), el('span', { class: r.net < 0 ? 'warn' : 'ok', text: 'الصافي ' + fmtMoney(r.net) })]));
+    if (!any) { out.push(empty('لا معاملات في هذه الفترة.')); return out; }
+    var max = Math.max.apply(null, r.buckets.map(function (b) { return Math.max(b.income, b.expense); })) || 1;
+    out.push(el('div', { class: 'bars', role: 'img', 'aria-label': 'مخطط الدخل والمصروف لكل ' + (per === 'year' ? 'شهر' : per === 'week' ? 'يوم' : 'أسبوع') },
+      r.buckets.map(function (b) {
+        var bi = el('i', { class: 'bi', title: 'دخل ' + fmtMoney(b.income) }), be = el('i', { class: 'be', title: 'مصروف ' + fmtMoney(b.expense) });
+        bi.style.height = Math.round(b.income * 100 / max) + '%'; be.style.height = Math.round(b.expense * 100 / max) + '%';
+        return el('div', { class: 'bcol' }, [el('div', { class: 'bpair' }, [bi, be]), el('small', { dir: 'ltr', text: b.label })]);
+      })));
+    out.push(el('div', { class: 'meta' }, [el('span', { class: 'ok', text: '■ دخل' }), el('span', { class: 'bexp', text: '■ مصروف' })]));
+    if (r.byProject.length) out.push(el('h2', { text: 'المصروف حسب المشروع' }), el('ul', {}, r.byProject.map(function (pj) {
+      return el('li', {}, [el('div', { class: 'main', style: 'cursor:default' }, [el('span', { class: 'title', dir: 'auto', text: pj.title }), el('div', { class: 'meta' }, [el('span', { text: fmtMoney(pj.total) })])])]);
+    })));
+    return out;
+  }
+  function recurringView() {
+    var rc = O.detectRecurring(S.items, today());
+    if (!rc.length) return [];
+    return [el('h2', { text: 'معاملات تتكرر' })].concat(rc.map(function (r) {
+      return el('div', { class: 'revcard' }, [el('div', { class: 'main', style: 'cursor:default' }, [el('span', { class: 'title', dir: 'auto', text: r.title }),
+        el('div', { class: 'meta' }, [el('span', { text: fmtMoney(r.amount) }), el('span', { text: 'تكررت ' + r.count + ' مرات تقريبًا كل شهر' }), el('span', { text: 'آخرها ' + fmtDay(r.last) })])]),
+        btn('حوّله إلى اشتراك', function () {
+          try { commit('أُضيف اشتراك: ' + r.title, additions([{ kind: 'bill', btype: 'subscription', title: r.title, amount: r.amount, category: r.category, date: r.next, repeat: 'monthly' }])); } catch (e) { toast(e.message); }
+        }, 'small primary')]);
+    }));
+  }
+
+  /* ---------- نماذج صغيرة: كل نموذج يحفظ بإجراء واحد قابل للتراجع ---------- */
+  function mini(fields, label, onSave) {
+    var inputs = fields.map(function (f) {
+      var i = f.area ? el('textarea', { rows: '2', dir: 'auto', 'aria-label': f.ph, placeholder: f.ph })
+        : el('input', { type: f.type || 'text', dir: f.dir || 'auto', 'aria-label': f.ph, placeholder: f.ph, inputmode: f.mode || null, value: f.val || '' });
+      i.style.cssText = 'flex:' + (f.flex || '1 1 120px') + ';min-width:0';
+      return i;
+    });
+    var go1 = function () {
+      try { if (onSave(inputs.map(function (i) { return i.value; })) !== false) inputs.forEach(function (i) { i.value = ''; }); } catch (e) { toast(e.message); }
+    };
+    inputs.forEach(function (i) { if (i.tagName === 'INPUT') i.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); go1(); } }); });
+    return el('div', { class: 'miniform', style: 'display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:6px 0' }, inputs.concat([btn(label, go1, 'small primary')]));
+  }
+  function backBar(text, fn) { return el('div', { class: 'meta' }, [btn('→ ' + text, fn)]); }
+
+  /* ---------- لوحة المشاريع (القسم 13) ---------- */
+  function projectsView(all) {
+    var projs = all.filter(function (p) { return p.kind === 'project'; }).sort(O.byWhen);
+    var out = [el('h2', { text: 'المشاريع' }), mini([{ ph: 'اسم مشروع جديد', flex: '1 1 180px' }], 'أضف مشروعًا', function (v) {
+      commit('أُضيف مشروع: ' + v[0], additions([{ kind: 'project', title: v[0] }]));
+    })];
+    if (!projs.length) return out.concat([empty('لا مشاريع بعد. أضف مشروعًا ثم افتحه لتضيف مراحله ومهامه وميزانيته.')]);
+    var active = projs.filter(function (p) { return p.status !== 'done'; }), fin = projs.filter(function (p) { return p.status === 'done'; });
+    var card = function (p) {
+      var m = O.projectSummary(S.items, p.id, today());
+      return el('li', {}, [el('div', { class: 'main', style: 'cursor:pointer', role: 'button', tabindex: '0', onclick: function () { S.proj = p.id; render(true); window.scrollTo(0, 0); } }, [
+        el('span', { class: 'title', dir: 'auto', text: p.title }),
+        el('progress', { max: '100', value: String(m.pct), 'aria-label': 'تقدم المشروع' }),
+        el('div', { class: 'meta' }, [el('span', { text: m.pct + '٪ · ' + m.tasksDone + ' من ' + m.tasksTotal + ' مهمة' }),
+          m.overdue ? el('span', { class: 'warn', text: 'متأخر: ' + m.overdue }) : null,
+          m.budget ? el('span', { class: m.over ? 'warn' : '', text: 'المصروف ' + fmtNum(m.spent) + ' من ' + fmtNum(m.budget) }) : (m.spent ? el('span', { text: 'المصروف ' + fmtMoney(m.spent) }) : null),
+          m.next ? el('span', { dir: 'auto', text: 'التالي: ' + m.next }) : null])])]);
+    };
+    out.push(el('ul', {}, active.map(card)));
+    if (fin.length) out.push(el('h2', { text: 'المكتملة' }), el('ul', {}, fin.map(card)));
+    return out;
+  }
+  function projectDetail(p) {
+    var m = O.projectSummary(S.items, p.id, today()), live1 = O.live(S.items);
+    var save = function (patch, label) { change(p, O.projectPatch(patch), label); };
+    var out = [backBar('كل المشاريع', function () { S.proj = null; render(true); }), el('h2', { dir: 'auto', text: p.title }),
+      el('div', { class: 'meta' }, [el('span', { text: STATUS_M[p.status] || 'جديد' }),
+        btn(p.status === 'done' ? 'أعد فتحه' : 'أنهِ المشروع', function () { change(p, { status: p.status === 'done' ? 'doing' : 'done' }, (p.status === 'done' ? 'أُعيد فتح ' : 'اكتمل ') + p.title); })]),
+      el('progress', { max: '100', value: String(m.pct), 'aria-label': 'تقدم المشروع' }),
+      el('div', { class: 'meta' }, [el('span', { text: m.pct + '٪' }), el('span', { text: 'مهام مفتوحة ' + m.open }), m.overdue ? el('span', { class: 'warn', text: 'متأخرة ' + m.overdue }) : null])];
+    out.push(el('h2', { text: 'الوصف والخطوة التالية' }),
+      mini([{ ph: 'وصف المشروع', area: true, val: '' , flex: '1 1 100%' }], p.desc ? 'حدّث الوصف' : 'احفظ الوصف', function (v) { save({ desc: v[0] }, 'حُدّث وصف ' + p.title); }),
+      p.desc ? el('p', { dir: 'auto', text: p.desc }) : null,
+      mini([{ ph: 'الخطوة التالية' }], 'احفظ', function (v) { save({ next: v[0] }, 'خطوة تالية: ' + p.title); }),
+      p.next ? el('div', { class: 'meta' }, [el('span', { dir: 'auto', text: 'التالي: ' + p.next }), btn('امسح', function () { save({ next: '' }, 'مُسحت الخطوة التالية'); })]) : null,
+      mini([{ ph: 'معوّقات المشروع' }], 'احفظ', function (v) { save({ blockers: v[0] }, 'معوّقات: ' + p.title); }),
+      p.blockers ? el('div', { class: 'meta' }, [el('span', { class: 'warn', dir: 'auto', text: 'معوّق: ' + p.blockers }), btn('امسح', function () { save({ blockers: '' }, 'زال المعوّق'); })]) : null);
+    var st = p.stages || [];
+    out.push(el('h2', { text: 'المراحل' }), el('ul', {}, st.map(function (g, i) {
+      return el('li', {}, [el('div', { class: 'main', style: 'cursor:default' }, [el('span', { class: g.done ? 'title done' : 'title', dir: 'auto', text: g.t }),
+        el('div', { class: 'meta' }, [btn(g.done ? 'ألغِ الإنجاز' : 'تمت', function () { save({ stages: st.map(function (q, j) { return j === i ? { t: q.t, done: !q.done } : q; }) }, 'مرحلة: ' + g.t); }),
+          btn('احذف', function () { save({ stages: st.filter(function (q, j) { return j !== i; }) }, 'حُذفت مرحلة: ' + g.t); })])])]);
+    })), mini([{ ph: 'مرحلة جديدة' }], 'أضف', function (v) { if (!v[0].trim()) return false; save({ stages: st.concat([{ t: v[0], done: false }]) }, 'مرحلة جديدة: ' + v[0]); }));
+    var tasks = live1.filter(function (x) { return x.kind === 'task' && x.parent === p.id; }).sort(O.byWhen);
+    out.push(el('h2', { text: 'مهام المشروع' }), tasks.length ? el('ul', {}, tasks.map(row)) : empty('لا مهام لهذا المشروع.'),
+      mini([{ ph: 'مهمة جديدة لهذا المشروع', flex: '1 1 180px' }, { ph: 'التاريخ', type: 'date', dir: 'ltr', flex: '0 0 140px' }], 'أضف', function (v) {
+        commit('مهمة في ' + p.title, additions([{ kind: 'task', title: v[0], parent: p.id, date: v[1] || null }]));
+      }));
+    var tx = live1.filter(function (x) { return (x.kind === 'expense' || x.kind === 'income') && x.parent === p.id; }).sort(O.byWhen);
+    out.push(el('h2', { text: 'مال المشروع' }),
+      el('div', { class: 'meta' }, [el('span', { text: 'مصروف ' + fmtMoney(m.spent) }), el('span', { text: 'دخل ' + fmtMoney(m.earned) }), m.budget ? el('span', { class: m.over ? 'warn' : 'ok', text: (m.over ? 'تجاوز الميزانية بـ ' + fmtMoney(-m.left) : 'المتبقي ' + fmtMoney(m.left)) }) : null]),
+      m.budget ? el('progress', { class: m.over ? 'over' : '', max: String(m.budget), value: String(Math.min(m.spent, m.budget)), 'aria-label': 'المصروف من ميزانية المشروع' }) : null,
+      mini([{ ph: 'ميزانية المشروع', dir: 'ltr', mode: 'decimal', flex: '1 1 140px' }], m.budget ? 'غيّر الميزانية' : 'حدّد الميزانية', function (v) { save({ budget: v[0] }, 'ميزانية ' + p.title); }),
+      tx.length ? el('ul', {}, tx.map(row)) : null,
+      mini([{ ph: 'مصروف على المشروع' }, { ph: 'المبلغ', dir: 'ltr', mode: 'decimal', flex: '0 0 100px' }], 'سجّل مصروفًا', function (v) {
+        commit('مصروف على ' + p.title, additions([{ kind: 'expense', title: v[0], amount: v[1], date: today(), parent: p.id }]));
+      }));
+    out.push(el('h2', { text: 'روابط' }), el('ul', {}, (p.links || []).map(function (l, i) {
+      return el('li', {}, [el('div', { class: 'main', style: 'cursor:default' }, [el('a', { href: l.url, target: '_blank', rel: 'noopener noreferrer', dir: 'auto', text: l.t }),
+        el('div', { class: 'meta' }, [btn('احذف', function () { save({ links: p.links.filter(function (q, j) { return j !== i; }) }, 'حُذف رابط'); })])])]);
+    })), mini([{ ph: 'عنوان الرابط' }, { ph: 'https://…', dir: 'ltr', type: 'url', flex: '1 1 160px' }], 'أضف', function (v) {
+      if (!/^https:\/\//.test(v[1])) throw new Error('الرابط يجب أن يبدأ بـ https://');
+      save({ links: (p.links || []).concat([{ t: v[0], url: v[1] }]) }, 'رابط جديد في ' + p.title);
+    }));
+    out.push(el('h2', { text: 'سجل القرارات' }), el('ul', {}, (p.decisions || []).slice().reverse().map(function (d) {
+      return el('li', {}, [el('div', { class: 'main', style: 'cursor:default' }, [el('span', { dir: 'auto', text: d.text }), el('div', { class: 'meta' }, [el('span', { text: d.at.slice(0, 10) })])])]);
+    })), mini([{ ph: 'قرار اتُّخذ', flex: '1 1 200px' }], 'سجّل', function (v) {
+      save({ decisions: (p.decisions || []).concat([{ at: now(), text: v[0] }]) }, 'قرار في ' + p.title);
+    }));
+    out.push(el('h2', { text: 'الأشخاص المرتبطون' }), el('ul', {}, (p.people || []).map(function (q, i) {
+      return el('li', {}, [el('div', { class: 'main', style: 'cursor:default' }, [el('span', { dir: 'auto', text: q.name }), el('div', { class: 'meta' }, [q.role ? el('span', { dir: 'auto', text: q.role }) : null, q.contact ? el('span', { dir: 'auto', text: q.contact }) : null,
+        btn('احذف', function () { save({ people: p.people.filter(function (z, j) { return j !== i; }) }, 'حُذف شخص'); })])])]);
+    })), mini([{ ph: 'الاسم' }, { ph: 'الدور' }, { ph: 'وسيلة تواصل' }], 'أضف', function (v) {
+      save({ people: (p.people || []).concat([{ name: v[0], role: v[1], contact: v[2] }]) }, 'شخص جديد في ' + p.title);
+    }), el('p', { class: 'hint', text: 'ما تحفظه هنا يخص هذا المشروع وحده ولا يظهر في غيره.' }));
+    return out;
+  }
+
+  /* ---------- المشتريات (القسم 14) ---------- */
+  function searchLinks(q) {
+    var e = encodeURIComponent(q);
+    return [['Google', 'https://www.google.com/search?q=' + e], ['Amazon مصر', 'https://www.amazon.eg/s?k=' + e], ['Noon', 'https://www.noon.com/egypt-ar/search/?q=' + e]];
+  }
+  function buyView(all) {
+    var needs = all.filter(function (x) { return x.kind === 'need'; }).sort(O.byWhen);
+    var out = [el('h2', { text: 'المشتريات' }), mini([{ ph: 'ما الذي تريد شراءه؟', flex: '1 1 180px' }, { ph: 'ميزانية (اختياري)', dir: 'ltr', mode: 'decimal', flex: '0 0 130px' }], 'أضف حاجة', function (v) {
+      commit('حاجة شراء: ' + v[0], additions([{ kind: 'need', title: v[0], budget: v[1] || null }]));
+    })];
+    if (!needs.length) return out.concat([empty('لا حاجات شراء بعد. أضف شيئًا تفكر في شرائه، ثم أدخل المرشحين وأسعارهم لتقارن.')]);
+    out.push(el('ul', {}, needs.map(function (n) {
+      var cl = O.candList(S.items, n.id, today());
+      return el('li', {}, [el('div', { class: 'main', style: 'cursor:pointer', role: 'button', tabindex: '0', onclick: function () { S.need = n.id; render(true); window.scrollTo(0, 0); } }, [
+        el('span', { class: n.bought ? 'title done' : 'title', dir: 'auto', text: n.title }),
+        el('div', { class: 'meta' }, [el('span', { text: n.bought ? 'تم الشراء ' + n.bought : cl.length + ' مرشح' }), n.budget ? el('span', { text: 'الميزانية ' + fmtMoney(n.budget) }) : null,
+          cl.length && cl[0].item.price != null && !n.bought ? el('span', { text: 'الأرخص المدخل ' + fmtMoney(cl[0].item.price) }) : null])])]);
+    })));
+    return out;
+  }
+  function needDetail(n) {
+    var cl = O.candList(S.items, n.id, today());
+    var save = function (patch, label) { change(n, O.needPatch(patch), label); };
+    var out = [backBar('كل المشتريات', function () { S.need = null; S.confirmBuy = null; render(true); }), el('h2', { dir: 'auto', text: n.title }),
+      el('div', { class: 'meta' }, [n.budget ? el('span', { text: 'الميزانية ' + fmtMoney(n.budget) }) : null, n.bought ? el('span', { class: 'ok', text: 'تم الشراء ' + n.bought }) : null]),
+      mini([{ ph: 'الميزانية', dir: 'ltr', mode: 'decimal', flex: '1 1 120px' }], 'حدّد الميزانية', function (v) { save({ budget: v[0] }, 'ميزانية ' + n.title); }),
+      mini([{ ph: 'معاييري (مثلًا: ضمان سنتان، أقل من 5 كجم)', area: true, flex: '1 1 100%' }], 'احفظ المعايير', function (v) { save({ criteria: v[0] }, 'معايير ' + n.title); }),
+      n.criteria ? el('p', { dir: 'auto', text: n.criteria }) : null,
+      el('div', { class: 'meta' }, [el('span', { text: 'ابحث عن أسعار (يفتح موقعًا خارجيًا، والسعر تدخله أنت):' })].concat(searchLinks(n.title).map(function (l) {
+        return el('a', { href: l[1], target: '_blank', rel: 'noopener noreferrer', text: l[0] });
+      })))];
+    out.push(el('h2', { text: 'المرشحون' }));
+    if (!cl.length) out.push(empty('لا مرشحين. أضف منتجًا وسعرًا رأيته بنفسك.'));
+    else {
+      var rows = cl.map(function (c) {
+        var x = c.item, a = c.age, chosen = n.chosen === x.id;
+        var priceTxt = x.price == null ? '—' : fmtMoney(x.price);
+        var ageTxt = a.state === 'stale' ? 'قديم: منذ ' + a.days + ' يومًا' : a.state === 'unverified' ? 'بلا تاريخ تحقق' : a.state === 'fresh' ? (a.days === 0 ? 'اليوم' : 'منذ ' + a.days + ' يوم') : '';
+        return el('tr', { class: chosen ? 'chosen' : '' }, [
+          el('th', { scope: 'row', dir: 'auto' }, [document.createTextNode(x.title + (chosen ? ' ✓' : ''))]),
+          el('td', {}, [el('b', { text: priceTxt }), c.cheapest ? el('small', { class: 'ok', text: ' الأرخص' }) : null, ageTxt ? el('small', { class: a.state === 'fresh' ? '' : 'warn', text: ' ' + ageTxt }) : null]),
+          el('td', { dir: 'auto', text: x.store || '—' }), el('td', { text: x.rating != null ? x.rating + '/5' + (c.topRated ? ' ★' : '') : '—' }),
+          el('td', { dir: 'auto', text: x.warranty || '—' }), el('td', { dir: 'auto', text: x.specs || '—' }),
+          el('td', {}, [x.link ? el('a', { href: x.link, target: '_blank', rel: 'noopener noreferrer', text: 'فتح' }) : null, document.createTextNode(' '),
+            n.bought ? null : btn(chosen ? 'ألغِ الاعتماد' : 'اعتمد', function () { save({ chosen: chosen ? null : x.id }, (chosen ? 'ألغيت اعتماد ' : 'اعتمدت ') + x.title); }),
+            btn('احذف', function () { change(x, { deleted: true, }, 'حُذف مرشح: ' + x.title); })])]);
+      });
+      out.push(el('div', { class: 'tablewrap', style: 'overflow-x:auto' }, [el('table', { class: 'cmp' }, [
+        el('thead', {}, [el('tr', {}, ['المنتج', 'السعر', 'المتجر', 'التقييم', 'الضمان', 'المواصفات', ''].map(function (h) { return el('th', { scope: 'col', text: h }); }))]), el('tbody', {}, rows)])]));
+      out.push(el('p', { class: 'hint', text: 'الأسعار والتقييمات من إدخالك فقط. OSAI لا يجلب أسعارًا ولا يتحقق منها؛ السعر الأقدم من 14 يومًا يُعلَّم «قديم».' }));
+    }
+    out.push(mini([{ ph: 'اسم المنتج', flex: '1 1 150px' }, { ph: 'السعر', dir: 'ltr', mode: 'decimal', flex: '0 0 90px' }, { ph: 'المتجر' }, { ph: 'رابط https', dir: 'ltr', type: 'url' },
+      { ph: 'الضمان' }, { ph: 'التقييم 0-5', dir: 'ltr', mode: 'decimal', flex: '0 0 90px' }, { ph: 'المواصفات', flex: '1 1 160px' }], 'أضف مرشحًا', function (v) {
+      commit('مرشح: ' + v[0], additions([{ kind: 'cand', title: v[0], parent: n.id, price: v[1], priceDate: v[1] ? today() : null, store: v[2], link: v[3], warranty: v[4], rating: v[5], specs: v[6] }]));
+    }));
+    var ch = n.chosen && S.items[n.chosen] && !S.items[n.chosen].deleted ? S.items[n.chosen] : null;
+    if (ch && ch.price != null && !n.bought) {
+      if (S.confirmBuy === n.id) out.push(el('div', { class: 'revcard' }, [el('p', { dir: 'auto', text: 'سيُسجَّل مصروف «' + n.title + '» بمبلغ ' + fmtMoney(ch.price) + ' بتاريخ اليوم. هل اشتريته فعلًا؟' }),
+        el('div', { class: 'meta' }, [btn('نعم، سجّل المصروف', function () {
+          var exp = O.makeItem({ kind: 'expense', title: n.title, amount: ch.price, date: today(), category: 'تسوق' }, newId(), now());
+          var after = Object.assign({}, n, O.needPatch({ bought: today(), boughtExpense: exp.id }), { status: 'done', updated: now() });
+          S.confirmBuy = null; commit('تم شراء ' + n.title, [{ id: exp.id, before: null, after: exp }, { id: n.id, before: n, after: after }]);
+        }, 'small primary'), btn('لا', function () { S.confirmBuy = null; render(true); })])]));
+      else out.push(btn('اشتريته: سجّل كمصروف', function () { S.confirmBuy = n.id; render(true); }, 'primary'));
+    } else if (!n.bought && !ch) out.push(el('p', { class: 'hint', text: 'اعتمد مرشحًا بسعر ليظهر زر تسجيل الشراء. لا يُسجَّل أي مصروف دون تأكيدك.' }));
+    return out;
+  }
+
   function actionsFor(x) {
     var a = el('div', { class: 'actions' });
     if (x.deleted) { a.appendChild(btn('استعد', function () { change(x, { deleted: false }, 'استُعيد: ' + x.title); })); return a; }
@@ -1200,6 +1552,8 @@ try{var l=document.createElement('link');l.rel='apple-touch-icon';l.setAttribute
       money && !bs ? el('span', { class: x.kind === 'income' ? 'ok' : '', text: (x.kind === 'income' ? '+' : x.kind === 'expense' ? '−' : '') + fmtMoney(x.amount) }) : null,
       bs ? el('span', { text: 'صُرف ' + fmtMoney(bs.spent) + ' من ' + fmtMoney(x.amount) + ' هذا الشهر' }) : null,
       money && x.kind !== 'budget' && x.category ? el('span', { dir: 'auto', text: x.category }) : null,
+      x.kind === 'bill' && x.btype === 'installment' && x.total ? el('span', { text: 'قسط ' + Math.min((x.paid || 0) + 1, x.total) + ' من ' + x.total + ' · المتبقي ' + Math.max(0, x.total - (x.paid || 0)) }) : null,
+      x.kind === 'bill' && x.btype === 'subscription' ? el('span', { text: 'اشتراك' }) : null,
       x.kind === 'bill' && x.repeat && x.repeat !== 'none' ? el('span', { text: x.repeat === 'monthly' ? 'شهريًا' : 'سنويًا' }) : null,
       x.date ? el('span', { class: late ? 'warn' : '', text: (late ? (x.kind === 'bill' ? 'متأخر · ' : 'متأخرة · ') : '') + (isStruct ? 'المستهدف: ' : x.kind === 'bill' ? 'يستحق: ' : '') + fmtDay(x.date) + (x.time ? ' · ' + x.time : '') }) : null,
       (x.kind === 'task' || isStruct) && x.status !== 'new' ? el('span', { text: (isStruct ? STATUS_M : STATUS)[x.status] }) : null,
@@ -1251,6 +1605,8 @@ try{var l=document.createElement('link');l.rel='apple-touch-icon';l.setAttribute
       if (opts.length > 1) { ps = el('select', { id: 'ep', 'aria-label': 'تابعة لـ' }, opts); ps.value = x.parent || ''; }
     }
     var isT = x.kind === 'task', isG = x.kind === 'goal';
+    var bt = x.kind === 'bill' ? sel('ebt', 'نوع الالتزام', [['', 'التزام عادي'], ['subscription', 'اشتراك'], ['installment', 'قسط']], x.btype) : null;
+    var btt = x.kind === 'bill' ? el('input', { type: 'text', inputmode: 'numeric', dir: 'ltr', id: 'ebn', 'aria-label': 'عدد الأقساط', placeholder: 'عدد الأقساط', value: x.total ? String(x.total) : '', style: 'width:100px' }) : null;
     var dm = isT || struct ? sel('edm', 'المجال', [['', 'بلا مجال']].concat(O.DOMAINS), x.domain) : null;
     var pri = isT ? sel('epr', 'الأولوية', [['', 'أولوية عادية'], ['high', 'أولوية عالية'], ['low', 'غير مستعجلة']], x.priority) : null;
     var hz = isG ? sel('ehz', 'نوع الهدف', [['', 'بلا نوع']].concat(O.HORIZONS), x.horizon) : null;
@@ -1260,12 +1616,13 @@ try{var l=document.createElement('link');l.rel='apple-touch-icon';l.setAttribute
     var sg = isG ? el('textarea', { id: 'esg', dir: 'auto', 'aria-label': 'المراحل، كل مرحلة في سطر', placeholder: 'المراحل (سطر لكل مرحلة)', style: 'width:100%;min-height:70px' }) : null;
     if (sg) sg.value = (x.stages || []).map(function (q) { return q.t; }).join('\n');
     var close = function () { S.editing = null; render(true); };
-    return el('li', {}, [el('div', { class: 'main', style: 'cursor:default' }, [t]), el('div', { class: 'actions', style: 'padding-inline-start:0' }, [amt, cat, d, h, rep, ps, dm, pri, hz, ms, tg, un, sg,
+    return el('li', {}, [el('div', { class: 'main', style: 'cursor:default' }, [t]), el('div', { class: 'actions', style: 'padding-inline-start:0' }, [amt, cat, d, h, rep, ps, bt, btt, dm, pri, hz, ms, tg, un, sg,
       btn('احفظ التعديل', function () {
         var cur = S.items[x.id]; if (!cur) return close();
         try {
           var made = O.makeItem({ kind: cur.kind, title: t.value, amount: amt ? amt.value : undefined, category: cat ? cat.value : budget ? t.value : undefined,
             date: d ? d.value : '', time: h ? h.value : '', repeat: rep ? rep.value : undefined, parent: ps ? ps.value : cur.parent,
+            btype: bt ? bt.value : undefined, total: btt ? btt.value : undefined, paid: cur.paid,
             domain: dm ? dm.value : undefined, priority: pri ? pri.value : undefined, horizon: hz ? hz.value : undefined, measure: ms ? ms.value : undefined,
             target: tg ? tg.value : undefined, unit: un ? un.value : undefined, current: cur.current, checks: cur.checks, notes: cur.notes,
             stages: sg ? sg.value.split('\n').map(function (ln) { return ln.trim(); }).filter(Boolean).map(function (tx) { var o = (cur.stages || []).filter(function (q) { return q.t === tx; })[0]; return { t: tx, done: !!(o && o.done) }; }) : undefined }, cur.id, cur.created);
@@ -1273,6 +1630,7 @@ try{var l=document.createElement('link');l.rel='apple-touch-icon';l.setAttribute
           if (isT || struct) patch.domain = made.domain || null;
           if (isT) patch.priority = made.priority || null;
           if (isG) { patch.horizon = made.horizon || null; patch.measure = made.measure || null; patch.target = made.target || null; patch.unit = made.unit || null; patch.stages = made.stages || []; }
+          if (x.kind === 'bill') { patch.btype = made.btype || null; patch.total = made.total || null; patch.paid = made.paid || 0; }
           if (money) { patch.amount = made.amount; patch.category = made.category; if (x.kind === 'bill') patch.repeat = made.repeat; }
           S.editing = null;
           change(cur, patch, 'عُدّل: ' + made.title);
@@ -1539,12 +1897,17 @@ try{var l=document.createElement('link');l.rel='apple-touch-icon';l.setAttribute
             el('div', { class: 'meta' }, [el('span', { text: fmtMoney(c.total) + ' (' + Math.round(c.total * 100 / sm.expense) + '%)' })]),
             el('progress', { max: String(sm.expense), value: String(c.total), 'aria-label': 'نسبة الفئة' })])]);
         }))] : [], section('الالتزامات', bills), section('المعاملات', txs));
+      Array.prototype.splice.apply(out, [2, 0].concat(reportView(), recurringView()));
       if (!txs.length && !bills.length && !budgets.length) out.push(empty('لا توجد معاملات في هذا الشهر. اضغط + لتسجيل مصروف أو دخل.'));
     } else if (S.tab === 'more') {
       var n = inboxCount();
       out = [el('ul', { class: 'menu' }, [['health', 'الصحة واللياقة'], ['news', 'الأخبار'], ['mail', 'البريد'], ['jobs', 'الوظائف'], ['inbox', 'الوارد', n], ['log', 'السجل'], ['trash', 'المحذوفات'], ['settings', 'الإعدادات']].map(function (m) {
         return el('li', {}, [el('button', { type: 'button', class: 'menurow', onclick: function () { go(m[0]); } }, [el('span', { text: m[1] }), m[2] ? el('span', { class: 'badge', text: String(m[2]) }) : null])]);
       }))];
+    } else if (S.tab === 'projects') {
+      out = S.proj && S.items[S.proj] && !S.items[S.proj].deleted ? projectDetail(S.items[S.proj]) : projectsView(all);
+    } else if (S.tab === 'buy') {
+      out = S.need && S.items[S.need] && !S.items[S.need].deleted ? needDetail(S.items[S.need]) : buyView(all);
     } else if (S.tab === 'health') {
       out = healthView(all);
     } else if (S.tab === 'news') {
@@ -2090,7 +2453,7 @@ try{var l=document.createElement('link');l.rel='apple-touch-icon';l.setAttribute
     $('dateLabel').hidden = k === 'inbox' || k === 'budget';
     $('timeLabel').hidden = k === 'inbox' || struct || money;
     $('dateText').textContent = struct ? 'الموعد المستهدف' : k === 'bill' ? 'تاريخ الاستحقاق' : 'التاريخ';
-    $('amountLabel').hidden = !money; $('catLabel').hidden = !money; $('repeatLabel').hidden = k !== 'bill';
+    $('amountLabel').hidden = !money; $('catLabel').hidden = !money; $('repeatLabel').hidden = k !== 'bill'; $('btypeLabel').hidden = k !== 'bill'; $('btotalLabel').hidden = k !== 'bill' || $('btype').value !== 'installment';
     $('catText').textContent = k === 'budget' ? 'اسم الفئة' : 'الفئة';
     $('text').hidden = k === 'budget';
     $('text').placeholder = money ? 'ملاحظة (اختيارية)' : 'اكتب مهمة أو موعدًا أو فكرة…';
@@ -2125,6 +2488,7 @@ try{var l=document.createElement('link');l.rel='apple-touch-icon';l.setAttribute
   $('cancel2').addEventListener('click', closeSheet);
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !$('sheet').hidden) closeSheet(); });
   $('mode').addEventListener('click', function (e) { var m = e.target.getAttribute('data-m'); if (m) { S.mode = m; showMode(); } });
+  $('btype').addEventListener('change', function () { $('btotalLabel').hidden = $('btype').value !== 'installment'; });
   $('kind').addEventListener('click', function (e) {
     var k = e.target.getAttribute('data-k'); if (!k) return;
     S.kind = k;
@@ -2136,7 +2500,7 @@ try{var l=document.createElement('link');l.rel='apple-touch-icon';l.setAttribute
       var k = S.kind, money = MONEY.indexOf(k) !== -1;
       var f = { kind: k, title: $('text').value, date: k === 'inbox' || k === 'budget' ? '' : $('date').value, time: k === 'inbox' ? '' : $('time').value, parent: $('parent').value };
       if (money) {
-        f.amount = $('amount').value; f.category = $('cat').value; f.repeat = $('repeat').value;
+        f.amount = $('amount').value; f.category = $('cat').value; f.repeat = $('repeat').value; f.btype = $('btype').value; f.total = $('btotal').value;
         if (k === 'budget') { if (!f.category.trim()) throw new Error('اكتب اسم الفئة'); f.title = f.category; }
         else if (!f.title.trim()) f.title = f.category.trim() || KIND[k];
       }
@@ -2226,6 +2590,7 @@ try{var l=document.createElement('link');l.rel='apple-touch-icon';l.setAttribute
   /* ---------- القائمة الجانبية: كل الأقسام ---------- */
   var DRAWER = [
     ['الرئيسية', [['today', 'اليوم', 'today'], ['task', 'المهام', 'task'], ['event', 'التقويم', 'event'], ['goals', 'الأهداف', 'goals'], ['money', 'المال', 'money']]],
+    ['المشاريع والمشتريات', [['projects', 'المشاريع', 'goals'], ['buy', 'المشتريات', 'money']]],
     ['الاطلاع', [['health', 'الصحة واللياقة', 'health'], ['news', 'الأخبار', 'news'], ['mail', 'البريد', 'mail'], ['jobs', 'الوظائف', 'jobs']]],
     ['النظام', [['inbox', 'الوارد', 'inbox'], ['log', 'السجل', 'log'], ['trash', 'المحذوفات', 'trash'], ['settings', 'الإعدادات', 'settings']]],
     ['قريبًا', [[null, 'القرآن والعبادات'], [null, 'التسوق والمنزل'], [null, 'الذاكرة الشخصية']]]
