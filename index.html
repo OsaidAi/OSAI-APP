@@ -305,7 +305,7 @@ try{var l=document.createElement('link');l.rel='apple-touch-icon';l.setAttribute
   <textarea id="backup" dir="ltr" rows="5" placeholder="لاستعادة نسخة: الصق نصها هنا أو اختر الملف" aria-label="نص النسخة الاحتياطية" style="margin-top:8px"></textarea>
   <div class="row" style="margin-top:8px"><input type="file" id="file" accept=".json,application/json" aria-label="ملف النسخة"><button type="button" id="import">استورد</button></div>
   <h2>في هذه النسخة</h2>
-  <p class="note"><b>OSAI 0.29</b> · شكل جديد بنفسجي وأسود، حركة أنعم، وفتح القائمة بالسحب يسارًا. لا توجد تنبيهات أو منبهات بعد: الموعد يظهر في الصفحة ولا يرنّ. القرآن والتعلّم لم يُبنَيا بعد. الإملاء الصوتي في الصفحة الرئيسية.</p>
+  <p class="note"><b>OSAI 0.30</b> · شكل جديد بنفسجي وأسود، حركة أنعم، وفتح القائمة بالسحب يسارًا. لا توجد تنبيهات أو منبهات بعد: الموعد يظهر في الصفحة ولا يرنّ. القرآن والتعلّم لم يُبنَيا بعد. الإملاء الصوتي في الصفحة الرئيسية.</p>
 </section>
 <form class="composer" id="composer" autocomplete="off">
   <input type="text" id="cmp" dir="auto" enterkeyhint="enter" placeholder="اكتب أو تحدث…" aria-label="إدخال سريع">
@@ -911,7 +911,7 @@ try{var l=document.createElement('link');l.rel='apple-touch-icon';l.setAttribute
     s = s.replace(/[.!؟?،,؛;]+(?=\s|$)/g, ' ').replace(/\s+/g, ' ').trim();
     if (!s) return null;
     /* كلمات حشو في أول الجملة: "حاجة لازم أكلم السباك" */
-    var FILL = new RegExp('^(?:' + ['انا', 'حاجه', 'شغله', 'شي', 'شيء', 'موضوع', 'عندي', 'عندنا', 'عشان', 'يعني', 'طيب', 'ممكن', 'بس'].map(A).join('|') + ')\\s+(?=\\S)');
+    var FILL = new RegExp('^(?:' + ['انا', 'حاجه', 'شغله', 'شي', 'شيء', 'موضوع', 'في', 'فيه', 'هناك', 'عندي', 'عندنا', 'عشان', 'يعني', 'طيب', 'ممكن', 'بس'].map(A).join('|') + ')\\s+(?=\\S)');
     for (var fi = 0; fi < 3 && FILL.test(s) && !/^(?:عندي|عندنا)\s+(?:موعد|اجتماع|مصروف|هدف|مشروع)/.test(s); fi++) s = s.replace(FILL, '');
     var rest = s.replace(new RegExp('^' + A('اضف') + '(?:ي)?\\s+(?:لي\\s+)?'), '').replace(new RegExp('^(?:' + A('عندي') + '|' + A('لدي') + '|' + A('عندنا') + ')\\s+(?=\\S)'), ''), kind = null, kw = '', m;
     for (var i = 0; i < CMD_KINDS.length && !kind; i++) {
@@ -2701,6 +2701,8 @@ try{var l=document.createElement('link');l.rel='apple-touch-icon';l.setAttribute
   function quickSave() {
     var t = $('cmp').value.trim(); if (!t) return false;
     var f = O.parseCommand(t, today()) || ctxDefault(t);
+    /* جملة غير مصنّفة لكنها تذكر مجالًا واضحًا (المنزل، المال...): مهمة في هذا المجال بدل الوارد */
+    if (f.kind === 'inbox' && !f.domain) { var gd = O.guessDomain(t); if (gd && gd !== 'other') f = { kind: 'task', title: t, domain: gd }; }
     if (f.kind === 'task' && (S.tab === 'home' || S.tab === 'money') && !f.domain) f.domain = S.tab;
     if (f.kind === 'task' && S.tab === 'projects' && S.proj && !f.parent) f.parent = S.proj;
     try {
