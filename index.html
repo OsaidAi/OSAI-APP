@@ -302,7 +302,7 @@ try{var l=document.createElement('link');l.rel='apple-touch-icon';l.setAttribute
   <textarea id="backup" dir="ltr" rows="5" placeholder="لاستعادة نسخة: الصق نصها هنا أو اختر الملف" aria-label="نص النسخة الاحتياطية" style="margin-top:8px"></textarea>
   <div class="row" style="margin-top:8px"><input type="file" id="file" accept=".json,application/json" aria-label="ملف النسخة"><button type="button" id="import">استورد</button></div>
   <h2>في هذه النسخة</h2>
-  <p class="note"><b>OSAI 0.24</b> · شكل جديد بنفسجي وأسود، حركة أنعم، وفتح القائمة بالسحب يسارًا. لا توجد تنبيهات أو منبهات بعد: الموعد يظهر في الصفحة ولا يرنّ. القرآن والتعلّم لم يُبنَيا بعد. الإملاء الصوتي في الصفحة الرئيسية.</p>
+  <p class="note"><b>OSAI 0.26</b> · شكل جديد بنفسجي وأسود، حركة أنعم، وفتح القائمة بالسحب يسارًا. لا توجد تنبيهات أو منبهات بعد: الموعد يظهر في الصفحة ولا يرنّ. القرآن والتعلّم لم يُبنَيا بعد. الإملاء الصوتي في الصفحة الرئيسية.</p>
 </section>
 <form class="composer" id="composer" autocomplete="off">
   <input type="text" id="cmp" dir="auto" enterkeyhint="enter" placeholder="اكتب أو تحدث…" aria-label="إدخال سريع">
@@ -904,6 +904,12 @@ try{var l=document.createElement('link');l.rel='apple-touch-icon';l.setAttribute
   function parseCommand(text, today) {
     var s = normalize(text).length ? String(text).replace(/[٠-٩]/g, function (d) { return String(d.charCodeAt(0) - 0x0660); }).replace(/[۰-۹]/g, function (d) { return String(d.charCodeAt(0) - 0x06F0); }).replace(/[\u066B]/g, '.').replace(/\s+/g, ' ').trim() : '';
     if (!s) return null;
+    /* علامات الترقيم من الإملاء الصوتي (اليوم.) تكسر مطابقة التاريخ */
+    s = s.replace(/[.!؟?،,؛;]+(?=\s|$)/g, ' ').replace(/\s+/g, ' ').trim();
+    if (!s) return null;
+    /* كلمات حشو في أول الجملة: "حاجة لازم أكلم السباك" */
+    var FILL = new RegExp('^(?:' + ['انا', 'حاجه', 'شغله', 'شي', 'شيء', 'موضوع', 'عندي', 'عندنا', 'عشان', 'يعني', 'طيب', 'ممكن', 'بس'].map(A).join('|') + ')\\s+(?=\\S)');
+    for (var fi = 0; fi < 3 && FILL.test(s) && !/^(?:عندي|عندنا)\s+(?:موعد|اجتماع|مصروف|هدف|مشروع)/.test(s); fi++) s = s.replace(FILL, '');
     var rest = s.replace(new RegExp('^' + A('اضف') + '(?:ي)?\\s+(?:لي\\s+)?'), '').replace(new RegExp('^(?:' + A('عندي') + '|' + A('لدي') + '|' + A('عندنا') + ')\\s+(?=\\S)'), ''), kind = null, kw = '', m;
     for (var i = 0; i < CMD_KINDS.length && !kind; i++) {
       for (var j = 0; j < CMD_KINDS[i][1].length; j++) {
@@ -931,7 +937,7 @@ try{var l=document.createElement('link');l.rel='apple-touch-icon';l.setAttribute
     }
     if (!kind) {
       /* نية صريحة بالصياغة: لازم / ابغى / محتاج ... = مهمة */
-      var im = new RegExp('^(?:' + ['لازم', 'يجب', 'ضروري', 'ابغى', 'ابغي', 'ابي', 'محتاج', 'لا تنسى', 'ما انسى'].map(A).join('|') + ')\\s+(?=\\S)').exec(rest);
+      var im = new RegExp('^(?:' + ['لازم', 'يجب', 'ضروري', 'ابغى', 'ابغي', 'ابي', 'ودي', 'نفسي', 'بدي', 'محتاج', 'لا تنسى', 'ما انسى', 'خلني', 'لازم انا'].map(A).join('|') + ')\\s+(?=\\S)').exec(rest);
       var EV = ['اجتماع', 'موعد', 'مقابله', 'حجز', 'زياره', 'رحله', 'سفر', 'مناسبه', 'عزيمه', 'حفله', 'محاضره', 'امتحان', 'اختبار', 'مباراه', 'مقابلة'];
       var hasW = function (list) { return list.some(function (w) { return new RegExp('(?:^|\\s)' + A(w) + '(?=\\s|$)').test(rest); }); };
       var DEV = ['الغساله', 'غساله', 'الثلاجه', 'ثلاجه', 'التكييف', 'تكييف', 'المكيف', 'مكيف', 'السخان', 'سخان', 'الفرن', 'البوتاجاز', 'الشفاط', 'التلفزيون', 'الشاشه', 'الراوتر', 'المضخه', 'الحنفيه', 'الصنبور', 'الباب', 'المصباح', 'الكهرباء', 'الحمام', 'المطبخ', 'البيت', 'المنزل', 'الشقه', 'المروحه', 'الميكرويف'];
@@ -1908,8 +1914,28 @@ try{var l=document.createElement('link');l.rel='apple-touch-icon';l.setAttribute
     if (!items.length) out.push(empty('لا شيء في هذا اليوم.'));
     return out;
   }
+  /* سجل التنقل: كل تغيّر في الموقع (قسم، مشروع، حاجة شراء، عرض التقويم، وظيفة مفتوحة) يُحفظ ليرجع إليه السحب يسارًا */
+  var navStack = [], navLast = null, navBusy = false;
+  function navSnap() { return { tab: S.tab, proj: S.proj || null, need: S.need || null, cv: S.cal.view, sel: S.cal.sel, jv: (typeof JV !== 'undefined' && JV.open) || null }; }
+  function navKey(n) { return [n.tab, n.proj, n.need, n.tab === 'event' ? n.cv : '', n.jv].join('|'); }
+  function navTrack() {
+    var n = navSnap(), k = navKey(n);
+    if (navLast && navLast.key !== k && !navBusy) { navStack.push(navLast.snap); if (navStack.length > 30) navStack.shift(); }
+    navLast = { key: k, snap: n };
+  }
+  function canBack() { return navStack.length > 0; }
+  function navBack() {
+    var n = navStack.pop(); if (!n) return false;
+    navBusy = true;
+    S.tab = n.tab; S.proj = n.proj; S.need = n.need; S.editing = null; S.open = null; S.q = ''; $('search').value = '';
+    S.cal.view = n.cv; S.cal.sel = n.sel; if (typeof JV !== 'undefined') JV.open = n.jv;
+    try { render(true); } finally { navBusy = false; }
+    window.scrollTo(0, 0);
+    return true;
+  }
   function render(force) {
     if (S.editing && !force && $('et')) return;
+    navTrack();
     renderTabs(); updateForm();
     $('save').disabled = !S.ready;
     $('settings').hidden = !(S.tab === 'settings' && !S.q);
@@ -2662,9 +2688,10 @@ try{var l=document.createElement('link');l.rel='apple-touch-icon';l.setAttribute
   function vabort() { var r = rec; if (!r) return; clearTimeout(vtimer); rec = null; vui(false); try { r.abort(); } catch (e) {} }
   var vstopping = false, vheard = false, vt0 = 0, vrestarts = 0;
   function vjoin(a, b) { return a && b ? a + (/\s$/.test(a) ? '' : ' ') + b : a + b; }
+  var IOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   function vlisten() {
     var r = new SR();
-    r.lang = 'ar-SA'; r.continuous = true; r.interimResults = true;
+    r.lang = 'ar-SA'; r.continuous = !IOS; r.interimResults = true; r.maxAlternatives = 1;
     vbase = $('cmp').value; vfin = '';
     r.onresult = function (e) {
       if (rec !== r) return;
@@ -2685,14 +2712,14 @@ try{var l=document.createElement('link');l.rel='apple-touch-icon';l.setAttribute
         vrestarts++; var keep = $('cmp').value;
         try { rec = null; vlisten(); $('cmp').value = keep; vbase = keep; return; } catch (e) {}
       }
-      var none = !$('cmp').value.trim() && !vheard;
+      var none = !$('cmp').value.trim();
       vend(r, true);
       if (none) vnone();
     };
     rec = r; vt0 = Date.now();
     try { r.start(); vui(true); } catch (e) { rec = null; vui(false); toast('تعذّر تشغيل الميكروفون.'); }
   }
-  function vnone() { toast('ما التقط التطبيق صوتك. اضغط مايك لوحة المفاتيح داخل الخانة وتكلم.'); try { $('cmp').focus(); } catch (e) {} }
+  function vnone() { toast(vheard ? 'سمع التطبيق صوتًا لكن ما وصله نص. اضغط مايك لوحة المفاتيح داخل الخانة وتكلم.' : 'ما التقط التطبيق صوتك. اضغط مايك لوحة المفاتيح داخل الخانة وتكلم.'); try { $('cmp').focus(); } catch (e) {} }
   function vstart() {
     if (!SR) { toast('الإملاء غير مدعوم هنا. استخدم ميكروفون لوحة المفاتيح.'); try { $('cmp').focus(); } catch (e) {} return; }
     if (navigator.onLine === false) { toast('الإملاء يحتاج إنترنت.'); return; }
@@ -2765,11 +2792,14 @@ try{var l=document.createElement('link');l.rel='apple-touch-icon';l.setAttribute
         if (Math.abs(dx) < 10 && Math.abs(dy) < 10) return;
         if (Math.abs(dx) < Math.abs(dy) * 1.3 || (g.open ? dx < 0 : dx > 0)) { g = null; return; }
         g.on = true;
+        if (!g.open && canBack()) g.back = true;
+        if (g.back) return;
         if (!g.open) drawerBuild();
         $('drawer').classList.add('drag'); $('dscrim').classList.add('drag');
       }
       if (e.cancelable) e.preventDefault();
       g.dx = dx;
+      if (g.back) return;
       var shown = g.open ? Math.max(0, g.w - Math.max(0, dx)) : Math.min(g.w, Math.max(0, -dx));
       $('drawer').style.transform = 'translate3d(' + (g.w - shown) + 'px,0,0)';
       $('dscrim').style.opacity = String(shown / g.w);
@@ -2778,6 +2808,7 @@ try{var l=document.createElement('link');l.rel='apple-touch-icon';l.setAttribute
     document.addEventListener('touchmove', function (e) { if (g) move(e.touches[0].clientX, e.touches[0].clientY, e); }, { passive: false });
     function end() {
       if (!g || !g.on) { g = null; return; }
+      if (g.back) { var bv = g.dx / Math.max(1, Date.now() - g.t), go1 = g.dx < -70 || bv < -0.45; g = null; if (go1) navBack(); return; }
       var v = g.dx / Math.max(1, Date.now() - g.t), frac = Math.abs(g.dx) / g.w, open;
       if (g.open) open = !(frac > 0.25 || v > 0.3); else open = frac > 0.25 || v < -0.3;
       g = null;
