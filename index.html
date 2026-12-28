@@ -302,7 +302,7 @@ try{var l=document.createElement('link');l.rel='apple-touch-icon';l.setAttribute
   <textarea id="backup" dir="ltr" rows="5" placeholder="لاستعادة نسخة: الصق نصها هنا أو اختر الملف" aria-label="نص النسخة الاحتياطية" style="margin-top:8px"></textarea>
   <div class="row" style="margin-top:8px"><input type="file" id="file" accept=".json,application/json" aria-label="ملف النسخة"><button type="button" id="import">استورد</button></div>
   <h2>في هذه النسخة</h2>
-  <p class="note"><b>OSAI 0.27</b> · شكل جديد بنفسجي وأسود، حركة أنعم، وفتح القائمة بالسحب يسارًا. لا توجد تنبيهات أو منبهات بعد: الموعد يظهر في الصفحة ولا يرنّ. القرآن والتعلّم لم يُبنَيا بعد. الإملاء الصوتي في الصفحة الرئيسية.</p>
+  <p class="note"><b>OSAI 0.28</b> · شكل جديد بنفسجي وأسود، حركة أنعم، وفتح القائمة بالسحب يسارًا. لا توجد تنبيهات أو منبهات بعد: الموعد يظهر في الصفحة ولا يرنّ. القرآن والتعلّم لم يُبنَيا بعد. الإملاء الصوتي في الصفحة الرئيسية.</p>
 </section>
 <form class="composer" id="composer" autocomplete="off">
   <input type="text" id="cmp" dir="auto" enterkeyhint="enter" placeholder="اكتب أو تحدث…" aria-label="إدخال سريع">
@@ -470,7 +470,7 @@ try{var l=document.createElement('link');l.rel='apple-touch-icon';l.setAttribute
     health: ['جيم', 'تمرين', 'رياضه', 'دكتور', 'طبيب', 'مستشفي', 'علاج', 'دواء', 'وزن', 'نوم', 'دايت', 'سعرات', 'مكمل'],
     religion: ['صلاه', 'صلي', 'قران', 'صدقه', 'دعاء', 'ورد', 'عمره', 'مسجد'],
     learning: ['مذاكره', 'ذاكر', 'دوره', 'كورس', 'اتعلم', 'تعلم', 'دراسه', 'كتاب', 'امتحان'],
-    money: ['فاتوره', 'ادفع', 'بنك', 'قسط', 'تحويل', 'ميزانيه'],
+    money: ['فاتوره', 'ادفع', 'بنك', 'قسط', 'اقساط', 'تحويل', 'ميزانيه', 'فلوس', 'مبلغ', 'ايجار', 'سلف', 'سلفه', 'دين', 'سدد', 'اسدد', 'حواله', 'كاش', 'اسلم'],
     home: ['البيت', 'المنزل', 'منزل', 'مطبخ', 'تنظيف', 'غسيل', 'سباك', 'كهربائي', 'صيانه', 'بقاله'],
     growth: ['تطوير', 'تامل', 'مهاره']
   };
@@ -661,8 +661,8 @@ try{var l=document.createElement('link');l.rel='apple-touch-icon';l.setAttribute
   /* ما يستحق الانتباه خلال days يومًا أو فات موعده: لا يشمل المنتهي */
   function homeDue(items, today, days) {
     var lim = addDays(today, days || 30);
-    return live(items).filter(function (x) { return x.kind === 'home' && x.date && x.status !== 'done' && ['warranty', 'maintenance', 'admin', 'issue'].indexOf(x.htype) !== -1 && x.date <= lim; })
-      .sort(function (a, b) { return a.date < b.date ? -1 : 1; }).map(function (x) { return { item: x, late: x.date < today, days: Math.round((Date.parse(x.date) - Date.parse(today)) / 86400000) }; });
+    return live(items).filter(function (x) { return x.kind === 'home' && x.status !== 'done' && ['warranty', 'maintenance', 'admin', 'issue'].indexOf(x.htype) !== -1 && (x.date ? x.date <= lim : x.htype === 'issue'); })
+      .sort(function (a, b) { return (a.date || '0') < (b.date || '0') ? -1 : 1; }).map(function (x) { return { item: x, late: !!x.date && x.date < today, days: x.date ? Math.round((Date.parse(x.date) - Date.parse(today)) / 86400000) : null }; });
   }
   /* إنجاز صيانة دورية: يسجل آخر مرة ويحرّك الموعد؛ بدون دورية يصبح منتهيًا */
   function homeDone(x, today) {
@@ -1575,8 +1575,9 @@ try{var l=document.createElement('link');l.rel='apple-touch-icon';l.setAttribute
     var due = O.homeDue(S.items, today(), 30);
     if (due.length) out.push(el('h2', { text: 'يحتاج انتباهك' }), el('ul', {}, due.map(function (d) {
       return el('li', {}, [el('div', { class: 'main', style: 'cursor:default' }, [el('span', { class: 'title', dir: 'auto', text: d.item.title }),
-        el('div', { class: 'meta' }, [el('span', { text: HT[d.item.htype] }), el('span', { class: d.late ? 'warn' : '', text: d.late ? 'فات منذ ' + (-d.days) + ' يوم' : d.days === 0 ? 'اليوم' : 'بعد ' + d.days + ' يوم' })])])]);
+        el('div', { class: 'meta' }, [el('span', { text: HT[d.item.htype] }), el('span', { class: d.late ? 'warn' : '', text: d.days === null ? 'لم يُحل بعد' : d.late ? 'فات منذ ' + (-d.days) + ' يوم' : d.days === 0 ? 'اليوم' : 'بعد ' + d.days + ' يوم' })])])]);
     })));
+    out = out.concat(section('مهام المنزل', homeTasks(all)));
     var f = S.hf || 'all', homes = all.filter(function (x) { return x.kind === 'home'; });
     out.push(el('div', { class: 'chips', role: 'group', 'aria-label': 'نوع العنصر' }, [['all', 'الكل']].concat(O.HTYPES.map(function (t) { return [t, HT[t]]; })).map(function (d) {
       return el('button', { type: 'button', 'aria-pressed': String(f === d[0]), onclick: function () { S.hf = d[0]; render(true); } }, [document.createTextNode(d[1])]);
@@ -1758,6 +1759,12 @@ try{var l=document.createElement('link');l.rel='apple-touch-icon';l.setAttribute
       }),
       btn('إلغاء', close)])]);
   }
+  /* ما هو مطلوب منك في كل صندوق: مهام المجال + عناصره المستحقة */
+  function moneyDue(all) {
+    var lim = O.addDays(today(), 7);
+    return all.filter(function (x) { return (x.kind === 'task' && x.status !== 'done' && x.domain === 'money') || (x.kind === 'bill' && x.status !== 'done' && x.date && x.date <= lim); }).sort(O.byWhen);
+  }
+  function homeTasks(all) { return all.filter(function (x) { return x.kind === 'task' && x.status !== 'done' && x.domain === 'home'; }).sort(O.byWhen); }
   function section(title, list, cls) {
     if (!list.length) return [];
     return [el('h2', { class: cls || '', text: title + ' (' + list.length + ')' }), el('ul', {}, list.map(row))];
@@ -1769,6 +1776,7 @@ try{var l=document.createElement('link');l.rel='apple-touch-icon';l.setAttribute
   }
   var ICONS = {
     health: '<path d="M20.8 5.6a5 5 0 0 0-7.1 0L12 7.3l-1.7-1.7a5 5 0 0 0-7.1 7.1L12 21l8.8-8.3a5 5 0 0 0 0-7.1z"/>',
+    home: '<path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
     today: '<path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
     task: '<rect x="3" y="3" width="18" height="18" rx="5"/><path d="M8.5 12.5l2.5 2.5 4.5-5"/>',
     event: '<rect x="3" y="5" width="18" height="16" rx="4"/><path d="M8 3v4M16 3v4M3 10h18"/>',
@@ -1965,6 +1973,7 @@ try{var l=document.createElement('link');l.rel='apple-touch-icon';l.setAttribute
       var openTasks = all.filter(function (x) { return x.kind === 'task' && x.status !== 'done'; }).length;
       var evSoon = d.today.concat(d.upcoming).filter(function (x) { return x.kind === 'event'; }).length;
       var goalsN = all.filter(function (g) { return g.kind === 'goal' && g.status !== 'done'; }).length;
+      var moneyN = moneyDue(all).length, homeN = homeTasks(all).length + O.homeDue(S.items, today(), 30).length;
       var mod = function (tab, name, n, cap) {
         return el('button', { type: 'button', class: 'mod', onclick: function () { go(tab); } }, [
           el('span', { class: 'modic' }, [icon(tab, 22)]), el('span', { class: 'modn', text: name }),
@@ -1972,7 +1981,7 @@ try{var l=document.createElement('link');l.rel='apple-touch-icon';l.setAttribute
       };
       var mods = [el('div', { class: 'mods' }, [
         mod('event', 'المواعيد', evSoon, 'قادمة'), mod('task', 'المهام', openTasks, 'مفتوحة'),
-        mod('goals', 'الأهداف', goalsN, 'نشطة'), mod('money', 'المال', d.bills.length, 'التزامات قريبة')
+        mod('goals', 'الأهداف', goalsN, 'نشطة'), mod('money', 'المال', moneyN, 'مطلوب منك'), mod('home', 'المنزل', homeN, 'يحتاج انتباه')
       ].concat(d.inbox ? [el('button', { type: 'button', class: 'mod wide', onclick: function () { go('inbox'); } }, [
         el('span', { class: 'modic' }, [icon('inbox', 22)]), el('span', { class: 'modn', text: 'الوارد' }), el('b', { text: String(d.inbox) }), el('span', { class: 'modc', text: 'جديد' })])] : []))];
       var openGoals = all.filter(function (g) { return g.kind === 'goal' && g.status !== 'done'; }).sort(O.byWhen).slice(0, 3);
@@ -2039,7 +2048,7 @@ try{var l=document.createElement('link');l.rel='apple-touch-icon';l.setAttribute
             el('div', { class: 'meta' }, [el('span', { text: fmtMoney(c.total) + ' (' + Math.round(c.total * 100 / sm.expense) + '%)' })]),
             el('progress', { max: String(sm.expense), value: String(c.total), 'aria-label': 'نسبة الفئة' })])]);
         }))] : [], section('الالتزامات', bills), section('المعاملات', txs));
-      Array.prototype.splice.apply(out, [2, 0].concat(reportView(), recurringView()));
+      Array.prototype.splice.apply(out, [2, 0].concat(section('مطلوب منك', moneyDue(all), 'warn'), reportView(), recurringView()));
       if (!txs.length && !bills.length && !budgets.length) out.push(empty('لا توجد معاملات في هذا الشهر. اضغط + لتسجيل مصروف أو دخل.'));
     } else if (S.tab === 'more') {
       var n = inboxCount();
