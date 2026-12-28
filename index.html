@@ -295,7 +295,7 @@ try{var l=document.createElement('link');l.rel='apple-touch-icon';l.setAttribute
   <textarea id="backup" dir="ltr" rows="5" placeholder="لاستعادة نسخة: الصق نصها هنا أو اختر الملف" aria-label="نص النسخة الاحتياطية" style="margin-top:8px"></textarea>
   <div class="row" style="margin-top:8px"><input type="file" id="file" accept=".json,application/json" aria-label="ملف النسخة"><button type="button" id="import">استورد</button></div>
   <h2>في هذه النسخة</h2>
-  <p class="note"><b>OSAI 0.20</b> · لا توجد تنبيهات أو منبهات بعد: الموعد يظهر في الصفحة ولا يرنّ. القرآن والتعلّم لم يُبنَيا بعد. الإملاء الصوتي في الصفحة الرئيسية.</p>
+  <p class="note"><b>OSAI 0.21</b> · لا توجد تنبيهات أو منبهات بعد: الموعد يظهر في الصفحة ولا يرنّ. القرآن والتعلّم لم يُبنَيا بعد. الإملاء الصوتي في الصفحة الرئيسية.</p>
 </section>
 <form class="composer" id="composer" autocomplete="off">
   <input type="text" id="cmp" dir="auto" enterkeyhint="enter" placeholder="اكتب أو تحدث…" aria-label="إدخال سريع">
@@ -355,11 +355,11 @@ try{var l=document.createElement('link');l.rel='apple-touch-icon';l.setAttribute
   var KINDS = ['inbox', 'task', 'event'];
   var STRUCT = ['goal', 'project'];
   var MONEY = ['expense', 'income', 'bill', 'budget'];
-  var PARENTED = ['task', 'project', 'expense', 'income', 'cand'];
+  var PARENTED = ['task', 'project', 'expense', 'income', 'cand', 'home'];
   var JOBS = ['job', 'cv'];
   var STAGES = ['saved', 'applied', 'interview', 'offer', 'rejected'];
   var COUNTRIES = ['SA', 'AE', 'QA', 'OT'];
-  var ALL = KINDS.concat(STRUCT, MONEY, JOBS, ['health', 'need', 'cand']);
+  var ALL = KINDS.concat(STRUCT, MONEY, JOBS, ['health', 'need', 'cand', 'home']);
   function validId(s) { return typeof s === 'string' && /^[A-Za-z0-9_-]{1,64}$/.test(s); }
 
   function normalize(s) {
@@ -638,6 +638,31 @@ try{var l=document.createElement('link');l.rel='apple-touch-icon';l.setAttribute
     });
   }
 
+
+  /* ---------- المنزل والشؤون الشخصية (القسم 15) ---------- */
+  var HTYPES = ['device', 'issue', 'warranty', 'maintenance', 'need', 'admin', 'contact'];
+  function homePatch(f) {
+    var o = {}, t = function (v, n) { return cleanTitle(v).slice(0, n); };
+    if ('htype' in f) { if (HTYPES.indexOf(f.htype) === -1) throw new Error('اختر نوع العنصر'); o.htype = f.htype; }
+    if ('interval' in f) { var iv = f.interval === '' || f.interval == null ? null : cleanNum(f.interval, 120); if (f.interval !== '' && f.interval != null && (iv === null || iv < 1)) throw new Error('الدورية بالأشهر: رقم من 1 إلى 120'); o.interval = iv ? Math.round(iv) : null; }
+    if ('phone' in f) o.phone = t(f.phone, 40) || null;
+    if ('note' in f) o.note = longText(f.note, 1000) || null;
+    if ('where' in f) o.where = t(f.where, 80) || null;
+    if ('last' in f) o.last = validDate(f.last) ? f.last : null;
+    return o;
+  }
+  /* ما يستحق الانتباه خلال days يومًا أو فات موعده: لا يشمل المنتهي */
+  function homeDue(items, today, days) {
+    var lim = addDays(today, days || 30);
+    return live(items).filter(function (x) { return x.kind === 'home' && x.date && x.status !== 'done' && ['warranty', 'maintenance', 'admin', 'issue'].indexOf(x.htype) !== -1 && x.date <= lim; })
+      .sort(function (a, b) { return a.date < b.date ? -1 : 1; }).map(function (x) { return { item: x, late: x.date < today, days: Math.round((Date.parse(x.date) - Date.parse(today)) / 86400000) }; });
+  }
+  /* إنجاز صيانة دورية: يسجل آخر مرة ويحرّك الموعد؛ بدون دورية يصبح منتهيًا */
+  function homeDone(x, today) {
+    if (x.htype === 'maintenance' && x.interval) return { last: today, date: addMonths(today, x.interval) };
+    return { status: 'done', last: today };
+  }
+
   /* لا يُفرض تاريخ أو وقت؛ الموعد وحده يحتاج تاريخًا. */
   function makeItem(f, id, now) {
     var title = cleanTitle(f.title);
@@ -687,6 +712,7 @@ try{var l=document.createElement('link');l.rel='apple-touch-icon';l.setAttribute
       Object.assign(item, candPatch(f));
     }
     if (kind === 'need') Object.assign(item, needPatch(f));
+    if (kind === 'home') { if (!f.htype) throw new Error('اختر نوع العنصر'); Object.assign(item, homePatch(f)); }
     if (kind === 'goal') {
       if (inList(HORIZONS, f.horizon)) item.horizon = f.horizon;
       if (inList(MEASURES, f.measure) && f.measure !== 'tasks') item.measure = f.measure;
@@ -1029,7 +1055,7 @@ try{var l=document.createElement('link');l.rel='apple-touch-icon';l.setAttribute
     validDate: validDate, validTime: validTime, makeItem: makeItem, convert: convert, apply: apply,
     invert: invert, trimLog: trimLog, live: live, byWhen: byWhen, dashboard: dashboard, plan: plan,
     confirmed: confirmed, parseBackup: parseBackup, DOMAINS: DOMAINS, HORIZONS: HORIZONS, MEASURES: MEASURES, HMETRICS: HMETRICS,
-    guessDomain: guessDomain, guessPriority: guessPriority, moneyReport: moneyReport, projectPatch: projectPatch, projectSummary: projectSummary, candPatch: candPatch, needPatch: needPatch, candList: candList, priceAge: priceAge, detectRecurring: detectRecurring, goalProgress: goalProgress, streak: streak };
+    guessDomain: guessDomain, guessPriority: guessPriority, moneyReport: moneyReport, homePatch: homePatch, homeDue: homeDue, homeDone: homeDone, HTYPES: HTYPES, projectPatch: projectPatch, projectSummary: projectSummary, candPatch: candPatch, needPatch: needPatch, candList: candList, priceAge: priceAge, detectRecurring: detectRecurring, goalProgress: goalProgress, streak: streak };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.OSAI = api;
 })(this);
 </script>
@@ -1041,10 +1067,10 @@ try{var l=document.createElement('link');l.rel='apple-touch-icon';l.setAttribute
   var S = { items: {}, log: [], tab: 'today', kind: 'inbox', q: '', ready: false, pending: [], editing: null, open: null, mode: 'add', month: O.ymd(new Date()).slice(0, 7), cal: { view: 'month', sel: O.ymd(new Date()) } };
   var store = null, sample = null, downloads = null, ctl = null, toastTimer;
   var TABS = [['today', 'اليوم'], ['task', 'المهام'], ['event', 'التقويم'], ['goals', 'الأهداف'], ['money', 'المال'], ['more', 'المزيد']];
-  var MORE = ['projects', 'buy', 'health', 'news', 'mail', 'jobs', 'inbox', 'log', 'trash', 'settings'];
+  var MORE = ['home', 'projects', 'buy', 'health', 'news', 'mail', 'jobs', 'inbox', 'log', 'trash', 'settings'];
   var STATUS = { new: 'جديدة', doing: 'قيد التنفيذ', done: 'مكتملة', deferred: 'مؤجلة' };
   var STATUS_M = { new: 'جديد', doing: 'قيد التنفيذ', done: 'مكتمل', deferred: 'مؤجل' };
-  var KIND = { health: 'صحة', inbox: 'وارد', task: 'مهمة', event: 'موعد', goal: 'هدف', project: 'مشروع', expense: 'مصروف', income: 'دخل', bill: 'التزام', budget: 'ميزانية', job: 'وظيفة', cv: 'السيرة', need: 'حاجة شراء', cand: 'مرشح' };
+  var KIND = { health: 'صحة', inbox: 'وارد', task: 'مهمة', event: 'موعد', goal: 'هدف', project: 'مشروع', expense: 'مصروف', income: 'دخل', bill: 'التزام', budget: 'ميزانية', job: 'وظيفة', cv: 'السيرة', need: 'حاجة شراء', cand: 'مرشح', home: 'منزل' };
   var MONEY = O.MONEY;
   var PARENT_AS = { task: 'task', project: 'project', expense: 'task', income: 'task' };
   var DEFAULT_CATS = ['طعام', 'مواصلات', 'فواتير', 'تسوق', 'صحة', 'ترفيه', 'تعليم', 'أخرى'];
@@ -1501,6 +1527,60 @@ try{var l=document.createElement('link');l.rel='apple-touch-icon';l.setAttribute
     return out;
   }
 
+  /* ---------- المنزل والشؤون الشخصية ---------- */
+  var HT = { device: 'جهاز', issue: 'عطل', warranty: 'ضمان', maintenance: 'صيانة دورية', need: 'احتياج', admin: 'معاملة', contact: 'جهة/خدمة' };
+  var HT_DATE = { device: 'تاريخ الشراء', issue: 'تاريخ العطل', warranty: 'ينتهي في', maintenance: 'الموعد القادم', need: 'قبل تاريخ', admin: 'آخر موعد', contact: 'تاريخ' };
+  function homeView(all) {
+    var out = [el('h2', { text: 'المنزل والشؤون الشخصية' })];
+    var due = O.homeDue(S.items, today(), 30);
+    if (due.length) out.push(el('h2', { text: 'يحتاج انتباهك' }), el('ul', {}, due.map(function (d) {
+      return el('li', {}, [el('div', { class: 'main', style: 'cursor:default' }, [el('span', { class: 'title', dir: 'auto', text: d.item.title }),
+        el('div', { class: 'meta' }, [el('span', { text: HT[d.item.htype] }), el('span', { class: d.late ? 'warn' : '', text: d.late ? 'فات منذ ' + (-d.days) + ' يوم' : d.days === 0 ? 'اليوم' : 'بعد ' + d.days + ' يوم' })])])]);
+    })));
+    var f = S.hf || 'all', homes = all.filter(function (x) { return x.kind === 'home'; });
+    out.push(el('div', { class: 'chips', role: 'group', 'aria-label': 'نوع العنصر' }, [['all', 'الكل']].concat(O.HTYPES.map(function (t) { return [t, HT[t]]; })).map(function (d) {
+      return el('button', { type: 'button', 'aria-pressed': String(f === d[0]), onclick: function () { S.hf = d[0]; render(true); } }, [document.createTextNode(d[1])]);
+    })));
+    var devices = homes.filter(function (x) { return x.htype === 'device'; });
+    var ty = sel('hty', 'النوع', O.HTYPES.map(function (t) { return [t, HT[t]]; }), f === 'all' ? 'device' : f);
+    var dv = sel('hdv', 'الجهاز المرتبط', [['', 'بلا جهاز']].concat(devices.map(function (d) { return [d.id, d.title]; })), '');
+    var tt = el('input', { type: 'text', dir: 'auto', 'aria-label': 'الاسم', placeholder: 'الاسم (مثلًا: غسالة LG)', style: 'flex:1 1 150px;min-width:0' });
+    var dt = el('input', { type: 'date', dir: 'ltr', 'aria-label': 'التاريخ', style: 'flex:0 0 140px' });
+    var iv = el('input', { type: 'text', inputmode: 'numeric', dir: 'ltr', 'aria-label': 'كل كم شهر', placeholder: 'كل كم شهر؟', style: 'flex:0 0 100px' });
+    var ph = el('input', { type: 'text', dir: 'ltr', 'aria-label': 'هاتف', placeholder: 'هاتف (اختياري)', style: 'flex:0 0 130px' });
+    var nt = el('input', { type: 'text', dir: 'auto', 'aria-label': 'ملاحظة', placeholder: 'ملاحظة أو رابط مستند', style: 'flex:1 1 160px;min-width:0' });
+    var hint = el('small', { class: 'hint' });
+    var upd = function () { hint.textContent = HT_DATE[ty.value] || ''; iv.hidden = ty.value !== 'maintenance'; dv.hidden = ty.value === 'device' || ty.value === 'contact'; };
+    ty.addEventListener('change', upd); upd();
+    var add = function () {
+      try {
+        var f1 = { kind: 'home', htype: ty.value, title: tt.value, date: dt.value || null, interval: iv.value, phone: ph.value, parent: dv.value || null };
+        var n = nt.value.trim();
+        if (/^https:\/\/\S+$/.test(n)) f1.link = n; else f1.note = n;
+        commit('أُضيف: ' + tt.value, additions([f1]));
+      } catch (e) { toast(e.message); }
+    };
+    out.push(el('div', { class: 'miniform', style: 'display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:6px 0' }, [ty, tt, dt, hint, iv, dv, ph, nt, btn('أضف', add, 'small primary')]));
+    var list = homes.filter(function (x) { return f === 'all' || x.htype === f; }).sort(function (a, b) { return (a.status === 'done') - (b.status === 'done') || ((a.date || '9') < (b.date || '9') ? -1 : 1); });
+    if (!list.length) return out.concat([empty('لا عناصر هنا. أضف جهازًا أو ضمانًا أو صيانة دورية أو معاملة.')]);
+    out.push(el('ul', {}, list.map(function (x) {
+      var dev = x.parent && S.items[x.parent] && !S.items[x.parent].deleted ? S.items[x.parent].title : null, st = x.date && x.status !== 'done' ? O.homeDue([x].reduce(function (m, y) { m[y.id] = y; return m; }, {}), today(), 100000)[0] : null;
+      return el('li', { class: x.status === 'done' ? 'done' : '' }, [el('div', { class: 'main', style: 'cursor:default' }, [
+        el('span', { class: 'title', dir: 'auto', text: x.title }),
+        el('div', { class: 'meta' }, [el('span', { text: HT[x.htype] }), dev ? el('span', { dir: 'auto', text: 'الجهاز: ' + dev }) : null,
+          x.date ? el('span', { class: st && st.late ? 'warn' : '', text: HT_DATE[x.htype] + ': ' + x.date }) : null,
+          x.interval ? el('span', { text: 'كل ' + x.interval + ' شهر' }) : null, x.last ? el('span', { text: 'آخر مرة ' + x.last }) : null,
+          x.phone ? el('span', { dir: 'ltr', text: x.phone }) : null]),
+        x.note ? el('p', { dir: 'auto', style: 'margin:4px 0', text: x.note }) : null,
+        x.link ? el('a', { href: x.link, target: '_blank', rel: 'noopener noreferrer', text: 'فتح المستند/الرابط' }) : null,
+        el('div', { class: 'meta' }, [x.status !== 'done' && x.htype !== 'device' && x.htype !== 'contact' ? btn(x.htype === 'maintenance' && x.interval ? 'تمت الصيانة' : 'تم', function () { change(x, O.homeDone(x, today()), 'تم: ' + x.title); }) : null,
+          x.status === 'done' ? btn('أعد فتحه', function () { change(x, { status: 'new' }, 'أُعيد فتح ' + x.title); }) : null,
+          btn('احذف', function () { change(x, { deleted: true }, 'حُذف: ' + x.title); })])])]);
+    })));
+    out.push(el('p', { class: 'hint', text: 'الصور والمستندات: ألصق رابط https للملف (من Drive مثلًا) في خانة الملاحظة وسيُربط بالعنصر. رفع الملفات نفسها يحتاج تخزينًا لم يُفعَّل بعد.' }));
+    return out;
+  }
+
   function actionsFor(x) {
     var a = el('div', { class: 'actions' });
     if (x.deleted) { a.appendChild(btn('استعد', function () { change(x, { deleted: false }, 'استُعيد: ' + x.title); })); return a; }
@@ -1904,6 +1984,8 @@ try{var l=document.createElement('link');l.rel='apple-touch-icon';l.setAttribute
       out = [el('ul', { class: 'menu' }, [['health', 'الصحة واللياقة'], ['news', 'الأخبار'], ['mail', 'البريد'], ['jobs', 'الوظائف'], ['inbox', 'الوارد', n], ['log', 'السجل'], ['trash', 'المحذوفات'], ['settings', 'الإعدادات']].map(function (m) {
         return el('li', {}, [el('button', { type: 'button', class: 'menurow', onclick: function () { go(m[0]); } }, [el('span', { text: m[1] }), m[2] ? el('span', { class: 'badge', text: String(m[2]) }) : null])]);
       }))];
+    } else if (S.tab === 'home') {
+      out = homeView(all);
     } else if (S.tab === 'projects') {
       out = S.proj && S.items[S.proj] && !S.items[S.proj].deleted ? projectDetail(S.items[S.proj]) : projectsView(all);
     } else if (S.tab === 'buy') {
@@ -2590,7 +2672,7 @@ try{var l=document.createElement('link');l.rel='apple-touch-icon';l.setAttribute
   /* ---------- القائمة الجانبية: كل الأقسام ---------- */
   var DRAWER = [
     ['الرئيسية', [['today', 'اليوم', 'today'], ['task', 'المهام', 'task'], ['event', 'التقويم', 'event'], ['goals', 'الأهداف', 'goals'], ['money', 'المال', 'money']]],
-    ['المشاريع والمشتريات', [['projects', 'المشاريع', 'goals'], ['buy', 'المشتريات', 'money']]],
+    ['المشاريع والمشتريات', [['home', 'المنزل والشؤون', 'today'], ['projects', 'المشاريع', 'goals'], ['buy', 'المشتريات', 'money']]],
     ['الاطلاع', [['health', 'الصحة واللياقة', 'health'], ['news', 'الأخبار', 'news'], ['mail', 'البريد', 'mail'], ['jobs', 'الوظائف', 'jobs']]],
     ['النظام', [['inbox', 'الوارد', 'inbox'], ['log', 'السجل', 'log'], ['trash', 'المحذوفات', 'trash'], ['settings', 'الإعدادات', 'settings']]],
     ['قريبًا', [[null, 'القرآن والعبادات'], [null, 'التسوق والمنزل'], [null, 'الذاكرة الشخصية']]]
