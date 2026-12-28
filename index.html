@@ -251,6 +251,9 @@ li{border-bottom-color:var(--line)}
 .composer .send svg{fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
 .news a.title{color:inherit;text-decoration:none;display:block}
 .chips{margin-bottom:12px}
+.mods{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.mod{grid-template-columns:1fr;grid-template-areas:"ic" "nm" "n" "cap";justify-items:start;align-content:start;padding:12px;gap:3px;border-radius:18px}
+.mod.wide{grid-column:auto}.mod{padding:10px 12px;gap:1px}.modic{width:34px;height:34px;border-radius:11px}.mod b{font-size:22px;line-height:1.15;margin-top:0}#greg{font-size:15px}.modn{font-size:14px}.modc{font-size:11.5px}
 </style>
 </head>
 <body>
@@ -272,7 +275,7 @@ try{var l=document.createElement('link');l.rel='apple-touch-icon';l.setAttribute
 </header>
 <p class="hello" id="hello" hidden></p>
 <p class="note" id="where" hidden></p>
-<input type="search" id="search" dir="auto" placeholder="ابحث في كل شيء" aria-label="بحث">
+<input type="search" id="search" dir="auto" placeholder="ابحث" aria-label="بحث">
 <main id="view"><p class="empty">جارٍ التحميل…</p></main>
 <section id="settings" hidden>
   <p class="note" id="storeNote"></p>
@@ -302,7 +305,7 @@ try{var l=document.createElement('link');l.rel='apple-touch-icon';l.setAttribute
   <textarea id="backup" dir="ltr" rows="5" placeholder="لاستعادة نسخة: الصق نصها هنا أو اختر الملف" aria-label="نص النسخة الاحتياطية" style="margin-top:8px"></textarea>
   <div class="row" style="margin-top:8px"><input type="file" id="file" accept=".json,application/json" aria-label="ملف النسخة"><button type="button" id="import">استورد</button></div>
   <h2>في هذه النسخة</h2>
-  <p class="note"><b>OSAI 0.28</b> · شكل جديد بنفسجي وأسود، حركة أنعم، وفتح القائمة بالسحب يسارًا. لا توجد تنبيهات أو منبهات بعد: الموعد يظهر في الصفحة ولا يرنّ. القرآن والتعلّم لم يُبنَيا بعد. الإملاء الصوتي في الصفحة الرئيسية.</p>
+  <p class="note"><b>OSAI 0.29</b> · شكل جديد بنفسجي وأسود، حركة أنعم، وفتح القائمة بالسحب يسارًا. لا توجد تنبيهات أو منبهات بعد: الموعد يظهر في الصفحة ولا يرنّ. القرآن والتعلّم لم يُبنَيا بعد. الإملاء الصوتي في الصفحة الرئيسية.</p>
 </section>
 <form class="composer" id="composer" autocomplete="off">
   <input type="text" id="cmp" dir="auto" enterkeyhint="enter" placeholder="اكتب أو تحدث…" aria-label="إدخال سريع">
@@ -1776,6 +1779,8 @@ try{var l=document.createElement('link');l.rel='apple-touch-icon';l.setAttribute
   }
   var ICONS = {
     health: '<path d="M20.8 5.6a5 5 0 0 0-7.1 0L12 7.3l-1.7-1.7a5 5 0 0 0-7.1 7.1L12 21l8.8-8.3a5 5 0 0 0 0-7.1z"/>',
+    buy: '<circle cx="9" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/><path d="M3 4h2.5l2.2 11h10.6l2-8H6.5"/>',
+    projects: '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
     home: '<path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
     today: '<path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
     task: '<rect x="3" y="3" width="18" height="18" rx="5"/><path d="M8.5 12.5l2.5 2.5 4.5-5"/>',
@@ -1807,13 +1812,14 @@ try{var l=document.createElement('link');l.rel='apple-touch-icon';l.setAttribute
         [icon(t[0], 22), el('span', { class: 'lbl', text: t[1] }), t[0] === 'more' && n ? el('span', { class: 'badge', text: String(n) }) : null]);
     }));
   }
-  var HOME_W = [['summary', 'ملخص اليوم'], ['overdue', 'المتأخرة'], ['today', 'اليوم'], ['upcoming', 'خلال 7 أيام'], ['bills', 'الالتزامات القريبة'], ['open', 'مهام بلا تاريخ'], ['tiles', 'بطاقات الأقسام'], ['goals', 'الأهداف'], ['news', 'الأخبار'], ['jobs', 'الوظائف']];
+  var HOME_W = [['summary', 'ملخص اليوم'], ['tiles', 'صناديق الأقسام'], ['overdue', 'المتأخرة'], ['today', 'اليوم'], ['upcoming', 'خلال 7 أيام'], ['bills', 'الالتزامات القريبة'], ['open', 'مهام بلا موعد محدد'], ['goals', 'الأهداف'], ['news', 'الأخبار'], ['jobs', 'الوظائف']];
+  var HOME_HIDDEN = ['overdue', 'today', 'upcoming', 'bills', 'open', 'goals', 'news', 'jobs'];
   function homeCfg() {
     var c = {}; try { c = JSON.parse(lsGet('osai:home') || '{}') || {}; } catch (e) {}
     var keys = HOME_W.map(function (w) { return w[0]; });
     var order = (Array.isArray(c.order) ? c.order : []).filter(function (k) { return keys.indexOf(k) !== -1; });
     keys.forEach(function (k) { if (order.indexOf(k) === -1) order.push(k); });
-    return { order: order, hidden: (Array.isArray(c.hidden) ? c.hidden : []).filter(function (k) { return keys.indexOf(k) !== -1; }) };
+    return { order: order, hidden: (Array.isArray(c.hidden) ? c.hidden : HOME_HIDDEN).filter(function (k) { return keys.indexOf(k) !== -1; }) };
   }
   function homeSave(c) { lsSet('osai:home', JSON.stringify(c)); renderHomeCfg(); render(true); }
   function renderHomeCfg() {
@@ -1977,13 +1983,17 @@ try{var l=document.createElement('link');l.rel='apple-touch-icon';l.setAttribute
       var mod = function (tab, name, n, cap) {
         return el('button', { type: 'button', class: 'mod', onclick: function () { go(tab); } }, [
           el('span', { class: 'modic' }, [icon(tab, 22)]), el('span', { class: 'modn', text: name }),
-          el('b', { text: String(n) }), el('span', { class: 'modc', text: cap })]);
+          n === null ? null : el('b', { text: String(n) }), el('span', { class: 'modc', text: cap })]);
       };
-      var mods = [el('div', { class: 'mods' }, [
-        mod('event', 'المواعيد', evSoon, 'قادمة'), mod('task', 'المهام', openTasks, 'مفتوحة'),
-        mod('goals', 'الأهداف', goalsN, 'نشطة'), mod('money', 'المال', moneyN, 'مطلوب منك'), mod('home', 'المنزل', homeN, 'يحتاج انتباه')
-      ].concat(d.inbox ? [el('button', { type: 'button', class: 'mod wide', onclick: function () { go('inbox'); } }, [
-        el('span', { class: 'modic' }, [icon('inbox', 22)]), el('span', { class: 'modn', text: 'الوارد' }), el('b', { text: String(d.inbox) }), el('span', { class: 'modc', text: 'جديد' })])] : []))];
+      var projN = all.filter(function (x) { return x.kind === 'project' && x.status !== 'done'; }).length;
+      var buyN = all.filter(function (x) { return x.kind === 'need' && !x.bought; }).length;
+      var healthN = all.filter(function (x) { return x.kind === 'health' && x.date === today(); }).length;
+      var jobsN = all.filter(function (x) { return x.kind === 'job' && x.stage !== 'rejected'; }).length;
+      var BOX = [['event', 'المواعيد', evSoon, 'قادمة'], ['task', 'المهام', openTasks, 'مفتوحة'], ['goals', 'الأهداف', goalsN, 'نشطة'],
+        ['money', 'المال', moneyN, 'مطلوب منك'], ['home', 'المنزل', homeN, 'يحتاج انتباه'], ['projects', 'المشاريع', projN, 'نشطة'],
+        ['buy', 'المشتريات', buyN, 'قيد القرار'], ['health', 'الصحة', healthN, 'سجلات اليوم'], ['jobs', 'الوظائف', jobsN, 'قيد المتابعة'],
+        ['news', 'الأخبار', null, 'اقرأ'], ['mail', 'البريد', null, 'مسودات'], ['inbox', 'الوارد', d.inbox, 'غير مصنّف']];
+      var mods = [el('div', { class: 'mods' }, BOX.map(function (b) { return mod(b[0], b[1], b[2], b[3]); }))];
       var openGoals = all.filter(function (g) { return g.kind === 'goal' && g.status !== 'done'; }).sort(O.byWhen).slice(0, 3);
       var W = {
         summary: function () { return hero; },
@@ -1995,7 +2005,7 @@ try{var l=document.createElement('link');l.rel='apple-touch-icon';l.setAttribute
         upcoming: function () { return section('خلال 7 أيام', d.upcoming); },
         bills: function () { return section('التزامات قريبة', d.bills); },
         goals: function () { return section('الأهداف', openGoals); },
-        open: function () { return section('مهام بلا تاريخ', d.open); }
+        open: function () { return section('مهام بلا موعد محدد', d.open); }
       };
       out = [];
       homeCfg().order.forEach(function (k) { if (homeCfg().hidden.indexOf(k) === -1 && W[k]) out = out.concat(W[k]()); });
@@ -2675,13 +2685,24 @@ try{var l=document.createElement('link');l.rel='apple-touch-icon';l.setAttribute
   var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
   var rec = null, vbase = '', vfin = '', vtimer = null;
   var V_ERR = { 'not-allowed': 'الميكروفون غير مسموح. فعّله للموقع من إعدادات المتصفح.', 'service-not-allowed': 'الميكروفون غير مسموح. فعّله للموقع من إعدادات المتصفح.', 'no-speech': 'ما سمعت شيئًا.', 'audio-capture': 'ما لقيت ميكروفون.', 'network': 'الإملاء يحتاج إنترنت.', 'language-not-supported': 'اللغة غير مدعومة هنا.' };
-  function cmpKind() { return S.tab === 'task' ? 'task' : 'inbox'; }
-  function cmpHint() { return S.tab === 'task' ? 'اكتب مهمة أو تحدث…' : 'اكتب أو تحدث…'; }
+  /* داخل قسم: ما لم أفهمه من الجملة يُحفظ في هذا القسم لا في الوارد */
+  var CTX_HINT = { task: 'اكتب مهمة أو تحدث…', home: 'اكتب شيئًا للمنزل أو تحدث…', money: 'اكتب أمرًا ماليًا أو تحدث…', goals: 'اكتب هدفًا أو تحدث…', buy: 'اكتب ما تريد شراءه أو تحدث…', projects: 'اكتب مهمة للمشروع أو تحدث…' };
+  function ctxDefault(t) {
+    if (S.tab === 'task') return { kind: 'task', title: t };
+    if (S.tab === 'home' || S.tab === 'money') return { kind: 'task', title: t, domain: S.tab };
+    if (S.tab === 'goals') return { kind: 'goal', title: t };
+    if (S.tab === 'buy' && !S.need) return { kind: 'need', title: t };
+    if (S.tab === 'projects' && S.proj) return { kind: 'task', title: t, parent: S.proj };
+    return { kind: 'inbox', title: t };
+  }
+  function cmpHint() { return (S.tab === 'buy' && S.need) ? 'اكتب أو تحدث…' : (S.tab === 'projects' && !S.proj) ? 'اكتب أو تحدث…' : (CTX_HINT[S.tab] || 'اكتب أو تحدث…'); }
   function syncComposer() { $('composer').hidden = !$('sheet').hidden; if (!rec) $('cmp').placeholder = cmpHint(); }
   function vui(on) { $('mic').setAttribute('aria-pressed', String(on)); $('cmp').placeholder = on ? 'أستمع…' : cmpHint(); }
   function quickSave() {
     var t = $('cmp').value.trim(); if (!t) return false;
-    var f = O.parseCommand(t, today()) || { kind: cmpKind(), title: t };
+    var f = O.parseCommand(t, today()) || ctxDefault(t);
+    if (f.kind === 'task' && (S.tab === 'home' || S.tab === 'money') && !f.domain) f.domain = S.tab;
+    if (f.kind === 'task' && S.tab === 'projects' && S.proj && !f.parent) f.parent = S.proj;
     try {
       var ch = additions([f]), it = ch[0].after;
       var lab = 'أُضيف إلى ' + KIND[f.kind] + ': ' + it.title + (it.date ? ' · ' + fmtDay(it.date) : '') + (it.time ? ' ' + it.time : '') + (it.amount ? ' · ' + fmtNum(it.amount) + ' ' + cur() : '');
@@ -2744,7 +2765,7 @@ try{var l=document.createElement('link');l.rel='apple-touch-icon';l.setAttribute
   /* ---------- القائمة الجانبية: كل الأقسام ---------- */
   var DRAWER = [
     ['الرئيسية', [['today', 'اليوم', 'today'], ['task', 'المهام', 'task'], ['event', 'التقويم', 'event'], ['goals', 'الأهداف', 'goals'], ['money', 'المال', 'money']]],
-    ['المشاريع والمشتريات', [['home', 'المنزل والشؤون', 'today'], ['projects', 'المشاريع', 'goals'], ['buy', 'المشتريات', 'money']]],
+    ['المشاريع والمشتريات', [['home', 'المنزل والشؤون', 'today'], ['projects', 'المشاريع', 'projects'], ['buy', 'المشتريات', 'buy']]],
     ['الاطلاع', [['health', 'الصحة واللياقة', 'health'], ['news', 'الأخبار', 'news'], ['mail', 'البريد', 'mail'], ['jobs', 'الوظائف', 'jobs']]],
     ['النظام', [['inbox', 'الوارد', 'inbox'], ['log', 'السجل', 'log'], ['trash', 'المحذوفات', 'trash'], ['settings', 'الإعدادات', 'settings']]],
     ['قريبًا', [[null, 'القرآن والعبادات'], [null, 'التسوق والمنزل'], [null, 'الذاكرة الشخصية']]]
@@ -2799,9 +2820,9 @@ try{var l=document.createElement('link');l.rel='apple-touch-icon';l.setAttribute
       var dx = x - g.x, dy = y - g.y;
       if (!g.on) {
         if (Math.abs(dx) < 10 && Math.abs(dy) < 10) return;
-        if (Math.abs(dx) < Math.abs(dy) * 1.3 || (g.open ? dx < 0 : dx > 0)) { g = null; return; }
+        if (Math.abs(dx) < Math.abs(dy) * 1.3 || (g.open ? dx < 0 : (dx > 0 && !canBack()))) { g = null; return; }
         g.on = true;
-        if (!g.open && canBack()) g.back = true;
+        if (!g.open && dx > 0) g.back = true;
         if (g.back) return;
         if (!g.open) drawerBuild();
         $('drawer').classList.add('drag'); $('dscrim').classList.add('drag');
@@ -2817,7 +2838,7 @@ try{var l=document.createElement('link');l.rel='apple-touch-icon';l.setAttribute
     document.addEventListener('touchmove', function (e) { if (g) move(e.touches[0].clientX, e.touches[0].clientY, e); }, { passive: false });
     function end() {
       if (!g || !g.on) { g = null; return; }
-      if (g.back) { var bv = g.dx / Math.max(1, Date.now() - g.t), go1 = g.dx < -70 || bv < -0.45; g = null; if (go1) navBack(); return; }
+      if (g.back) { var bv = g.dx / Math.max(1, Date.now() - g.t), go1 = g.dx > 70 || bv > 0.45; g = null; if (go1) navBack(); return; }
       var v = g.dx / Math.max(1, Date.now() - g.t), frac = Math.abs(g.dx) / g.w, open;
       if (g.open) open = !(frac > 0.25 || v > 0.3); else open = frac > 0.25 || v < -0.3;
       g = null;
