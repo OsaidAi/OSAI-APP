@@ -358,6 +358,26 @@ button.big{display:block;width:100%;min-height:52px;border-radius:18px;margin-to
   .splash{right:0}
 }
 @media (max-width:340px){.modn{font-size:11.5px}}
+
+.hint{font-size:13px;color:var(--muted);margin:6px 0;line-height:1.6;overflow-wrap:anywhere}.hint.ok{color:var(--ok)}
+.tgl{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:10px 0;border-bottom:1px solid var(--line);cursor:pointer}.tgl:last-of-type{border-bottom:0}
+.tgl b{display:block;font-weight:400;font-size:15px}.tgl small{color:var(--muted);font-size:12.5px;line-height:1.5;display:block}
+.tgl input{appearance:none;-webkit-appearance:none;width:48px;height:28px;flex:none;border-radius:20px;background:#2a2040;border:0;padding:0;position:relative;transition:background .2s}.tgl input::after{content:"";position:absolute;top:3px;inset-inline-start:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:transform .2s}.tgl input:checked{background:#7b45ec}.tgl input:checked::after{transform:translateX(-20px)}
+.pgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:10px}.hbox.nx{border-color:#7b45ec;background:linear-gradient(130deg,#3b1a8c,#1d1138)}.hbox{text-align:center}
+.h3{margin-top:10px}.card h2{margin-top:0}.days{margin:8px 0}.days button{min-height:34px;padding:3px 11px;font-size:13px}
+.brief .menurow{padding:9px 12px;font-size:15px}#view .brief li{padding:0}.bcard{border-color:#3d2673;margin-bottom:16px}.bcard .calnav{margin:0 0 8px}
+.step{flex-basis:100%;display:flex;gap:10px;align-items:center;padding:6px 0;font-size:15px}.step input{width:22px;height:22px;accent-color:#7b45ec}
+.bars.one .bpair i{width:62%;max-width:26px}.fcard{text-align:center;padding:26px 14px}.clock{display:block;font-size:52px;line-height:1.2;font-variant-numeric:tabular-nums}
+.quiet .badge,.quiet .mod b{display:none}.sleep::after{content:"";position:fixed;inset:0;background:#0009;pointer-events:none;z-index:90}
+.golink{display:block;text-align:center;text-decoration:none;color:#fff;font-weight:600;padding:13px;border-radius:18px;background:linear-gradient(115deg,#5426bd,#8450f5)}
+pre.body{white-space:pre-wrap;font:inherit;font-size:13px;max-height:260px;overflow:auto}
+.src{color:#b48bff;flex-basis:100%;font-size:13px;min-height:34px;padding:2px 12px}.att{display:inline-flex;flex-wrap:wrap;gap:8px}.spacer>input{width:100%}
+.delrow{border-bottom:1px solid var(--line);padding-bottom:10px}.delrow:last-child{border:0}.delrow .tgl{border:0}
+.aud{max-height:300px;overflow:auto}.aud p{margin:0;padding:6px 0;border-bottom:1px solid var(--line);font-size:13.5px}.aud small{color:var(--muted);display:block}
+.lockscr{position:fixed;inset:0;z-index:200;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;background:radial-gradient(80% 50% at 50% 30%,#2c0e63,#030206 70%);color:var(--fg)}.lockscr>b{font-size:22px}.lockscr input,.lockscr button{width:min(280px,100%)}.lockscr input{text-align:center;font-size:22px;letter-spacing:6px}
+.locked .wrap{visibility:hidden}.ask>span:last-child{display:inline-flex;gap:8px}
+#view li>.main+.actions{flex-basis:100%}
+#view .title,#toast span{text-align:right}
 </style>
 </head>
 <body>
@@ -409,6 +429,7 @@ try{var l=document.createElement('link');l.rel='apple-touch-icon';l.setAttribute
   <details class="sg"><summary data-i="news"><span>رابط وسيط الأخبار</span></summary><div class="sgb">
   <div class="row"><input type="url" id="newsUrl" dir="ltr" placeholder="https://…workers.dev" aria-label="رابط وسيط الأخبار"></div>
 </div></details>
+  <details class="sg"><summary data-i="mic"><span>لغة الإملاء</span></summary><div class="sgb"><div class="row" id="vlangBox"></div><p class="hint">اللغة التي يسمعها المايك. الكتابة تفهم العربية وأوامر إنجليزية بسيطة مثل: call the plumber tomorrow</p></div></details>
   <h2>البيانات والخصوصية</h2>
   <details class="sg"><summary data-i="cloud"><span>النسخ الاحتياطي</span></summary><div class="sgb">
   <div class="row"><button type="button" id="export">صدّر نسخة</button><button type="button" id="exportCsv">صدّر المعاملات (CSV)</button><button type="button" id="copy" hidden>انسخ النص</button></div>
@@ -419,7 +440,7 @@ try{var l=document.createElement('link');l.rel='apple-touch-icon';l.setAttribute
   <p class="note">المعتمد: المبادرة Balanced، الذاكرة Approval (بموافقتك)، تصحيح الأخطاء Confirm (بتأكيدك). الأوامر الصريحة تُنفَّذ مع زر تراجع، وغير الصريحة تذهب للوارد.</p>
 </div></details>
   <h2>عن التطبيق</h2>
-  <details class="sg"><summary data-i="info"><span>في هذه النسخة</span></summary><div class="sgb"><p class="note"><b>OSAI 0.31</b> · تصميم جديد كامل: الرئيسية والقائمة والتقويم والمهام والصحة والإعدادات. لا توجد تنبيهات أو منبهات بعد: الموعد يظهر في الصفحة ولا يرنّ. القرآن والتعلّم لم يُبنَيا بعد.</p></div></details>
+  <details class="sg"><summary data-i="info"><span>في هذه النسخة</span></summary><div class="sgb"><p class="note"><b>OSAI 1.0</b> · أُضيفت: القرآن والعبادات ومواقيت الصلاة، التعلم، الملفات، المتابعة، الذاكرة، الروتين، التقارير، التركيز، مركز الذكاء، الصلاحيات، التكاملات، القفل، ومركز الأخطاء. التنبيهات تصلك عبر تقويم الجوال؛ التطبيق نفسه لا يرسل إشعارات وهو مقفل.</p></div></details>
 </section>
 <form class="composer" id="composer" autocomplete="off">
   <input type="text" id="cmp" dir="auto" enterkeyhint="enter" placeholder="اكتب أو تحدث…" aria-label="إدخال سريع">
@@ -485,11 +506,12 @@ try{var l=document.createElement('link');l.rel='apple-touch-icon';l.setAttribute
   var KINDS = ['inbox', 'task', 'event'];
   var STRUCT = ['goal', 'project'];
   var MONEY = ['expense', 'income', 'bill', 'budget'];
-  var PARENTED = ['task', 'project', 'expense', 'income', 'cand', 'home'];
+  var PARENTED = ['task', 'project', 'expense', 'income', 'cand', 'home', 'learn'];
   var JOBS = ['job', 'cv'];
   var STAGES = ['saved', 'applied', 'interview', 'offer', 'rejected'];
   var COUNTRIES = ['SA', 'AE', 'QA', 'OT'];
-  var ALL = KINDS.concat(STRUCT, MONEY, JOBS, ['health', 'need', 'cand', 'home']);
+  var ALL = KINDS.concat(STRUCT, MONEY, JOBS, ['health', 'need', 'cand', 'home', 'hifz', 'plan', 'wird', 'learn', 'mem', 'follow', 'routine']);
+  var EXTFN = null;
   function validId(s) { return typeof s === 'string' && /^[A-Za-z0-9_-]{1,64}$/.test(s); }
 
   function normalize(s) {
@@ -870,7 +892,7 @@ try{var l=document.createElement('link');l.rel='apple-touch-icon';l.setAttribute
         }
       }
     }
-    return item;
+    return EXTFN ? EXTFN(item, f) : item;
   }
 
   function convert(item, kind, date, now) {
@@ -1214,18 +1236,22 @@ try{var l=document.createElement('link');l.rel='apple-touch-icon';l.setAttribute
   var api = { STAGES: STAGES, JOBS: JOBS, COUNTRY_INFO: COUNTRY_INFO, jobMatch: jobMatch, jobLinks: jobLinks, draftRaw: draftRaw, validLink: validLink, longText: longText, tokens: tokens, parseCommand: parseCommand, MONEY: MONEY, parseAmount: parseAmount, addMonths: addMonths, summary: summary, budgetStatus: budgetStatus,
     upcomingBills: upcomingBills, payBill: payBill, toCsv: toCsv, progress: progress, parents: parents, titleOf: titleOf, STATUSES: STATUSES, normalize: normalize, matches: matches, ymd: ymd, addDays: addDays,
     validDate: validDate, validTime: validTime, makeItem: makeItem, convert: convert, apply: apply,
+    setExt: function (f) { EXTFN = f; }, normalize: normalize, byWhen: byWhen,
     invert: invert, trimLog: trimLog, live: live, byWhen: byWhen, dashboard: dashboard, plan: plan,
     confirmed: confirmed, parseBackup: parseBackup, DOMAINS: DOMAINS, HORIZONS: HORIZONS, MEASURES: MEASURES, HMETRICS: HMETRICS,
     guessDomain: guessDomain, guessPriority: guessPriority, moneyReport: moneyReport, homePatch: homePatch, homeDue: homeDue, homeDone: homeDone, HTYPES: HTYPES, projectPatch: projectPatch, projectSummary: projectSummary, candPatch: candPatch, needPatch: needPatch, candList: candList, priceAge: priceAge, detectRecurring: detectRecurring, goalProgress: goalProgress, streak: streak };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.OSAI = api;
 })(this);
 </script>
+<script src="core2.js?v=41"></script>
+<script src="sections.js?v=41"></script>
 <script>
 (function () {
   'use strict';
   var O = window.OSAI;
   var $ = function (id) { return document.getElementById(id); };
   var S = { items: {}, log: [], tab: 'today', kind: 'inbox', q: '', ready: false, pending: [], editing: null, open: null, mode: 'add', month: O.ymd(new Date()).slice(0, 7), cal: { view: 'month', sel: O.ymd(new Date()) } };
+  var X = window.OSAI2 || null, SEC = null;
   var store = null, sample = null, downloads = null, ctl = null, toastTimer;
   var TABS = [['today', 'الرئيسية'], ['event', 'التقويم'], ['orb', 'تحدث'], ['task', 'المهام'], ['more', 'المزيد']];
   var TITLES = { event: 'التقويم', task: 'المهام', more: 'المزيد', goals: 'الأهداف', money: 'المال', home: 'المنزل والشؤون', projects: 'المشاريع', buy: 'المشتريات', health: 'الصحة واللياقة', news: 'الأخبار', mail: 'البريد', jobs: 'الوظائف', inbox: 'الوارد', log: 'السجل', trash: 'المحذوفات', settings: 'الإعدادات' };
@@ -1322,9 +1348,10 @@ try{var l=document.createElement('link');l.rel='apple-touch-icon';l.setAttribute
     if (undoOf) S.log = S.log.map(function (e) { return e.id === undoOf ? Object.assign({}, e, { undone: true }) : e; });
     var entry = { id: id, at: now(), label: label.slice(0, 160), changes: changes.length <= 20 ? changes : null };
     S.log = O.trimLog(S.log.concat([entry]), 30, 180000);
+    if (SEC) SEC.audit(label, S.src);
     render(true);
     toast(label, entry.changes && !undoOf ? id : null);
-    store.write(changes).catch(function () { toast('لم يُحفظ: ' + label + '. تحقق من الاتصال أو المساحة.'); });
+    store.write(changes).then(function () { if (lsGet('osai:acct') === '1') lsSet('osai:sync', JSON.stringify(now())); }).catch(function (e) { if (SEC) SEC.logErr('حفظ: ' + label, e && (e.code || e.message), 'تحقق من الاتصال ومساحة الجهاز، ثم أعد المحاولة.'); toast('لم يُحفظ: ' + label + '. تحقق من الاتصال أو المساحة.'); });
     return true;
   }
   function undo(id) {
@@ -1366,7 +1393,7 @@ try{var l=document.createElement('link');l.rel='apple-touch-icon';l.setAttribute
     catch (e) { $('hijri').textContent = ''; }
   }
   function go(tab) {
-    if (tab === 'news' && newsUrl() && (newsCat === 'foryou' ? newsOn().some(function (n) { return newsStale(n[0]); }) : newsStale(newsCat))) setTimeout(function () { newsLoad(newsCat); }, 0);
+    if (tab === 'news' && newsUrl() && (!SEC || SEC.allowed('news')) && (newsCat === 'foryou' ? newsOn().some(function (n) { return newsStale(n[0]); }) : newsStale(newsCat))) setTimeout(function () { newsLoad(newsCat); }, 0);
     S.tab = tab; S.editing = null; S.open = null; S.proj = null; S.need = null; S.q = ''; $('search').value = '';
     render(true); window.scrollTo(0, 0);
     var v = $('view'); v.classList.remove('vin'); void v.offsetWidth; v.classList.add('vin');
@@ -1779,9 +1806,9 @@ try{var l=document.createElement('link');l.rel='apple-touch-icon';l.setAttribute
         x.link ? el('a', { href: x.link, target: '_blank', rel: 'noopener noreferrer', text: 'فتح المستند/الرابط' }) : null,
         el('div', { class: 'meta' }, [x.status !== 'done' && x.htype !== 'device' && x.htype !== 'contact' ? btn(x.htype === 'maintenance' && x.interval ? 'تمت الصيانة' : 'تم', function () { change(x, O.homeDone(x, today()), 'تم: ' + x.title); }) : null,
           x.status === 'done' ? btn('أعد فتحه', function () { change(x, { status: 'new' }, 'أُعيد فتح ' + x.title); }) : null,
-          btn('احذف', function () { change(x, { deleted: true }, 'حُذف: ' + x.title); })])])]);
+          SEC ? SEC.attach(x) : null, btn('احذف', function () { change(x, { deleted: true }, 'حُذف: ' + x.title); })])])]);
     })));
-    out.push(el('p', { class: 'hint', text: 'الصور والمستندات: ألصق رابط https للملف (من Drive مثلًا) في خانة الملاحظة وسيُربط بالعنصر. رفع الملفات نفسها يحتاج تخزينًا لم يُفعَّل بعد.' }));
+    out.push(el('p', { class: 'hint', text: 'المرفقات تُحفظ على هذا الجهاز فقط. لتصل إليها من كل أجهزتك ألصق رابط https لها في الملاحظة.' }));
     return out;
   }
 
@@ -1807,6 +1834,7 @@ try{var l=document.createElement('link');l.rel='apple-touch-icon';l.setAttribute
     if (x.kind === 'goal') goalControls(x, a);
     if (x.kind === 'task' && x.status !== 'done' && !x.date) taskSuggest(x, a);
     if (x.kind === 'bill') a.appendChild(btn('دفعت', function () { commit('دُفع: ' + x.title, O.payBill(S.items, x, newId(), now(), today())); }, 'small primary'));
+    if (SEC) SEC.actions(x, a);
     a.append(x.kind === 'health' ? null : btn('عدّل', function () { S.editing = x.id; render(true); }), btn('احذف', function () { change(x, { deleted: true }, 'حُذف: ' + x.title); }));
     return a;
   }
@@ -2140,7 +2168,8 @@ try{var l=document.createElement('link');l.rel='apple-touch-icon';l.setAttribute
     if (!S.ready && !S.warm) return;
     $('splash').classList.add('gone');
     var out = [], all = O.live(S.items);
-    if (S.q) {
+    if (S.q && SEC) out = SEC.search(S.q);
+    else if (S.q) {
       var found = all.filter(function (x) { return O.matches(x, S.q); }).sort(O.byWhen);
       out = found.length ? section('النتائج', found) : [empty('لا توجد نتائج')];
     } else if (S.tab === 'today') {
@@ -2174,6 +2203,7 @@ try{var l=document.createElement('link');l.rel='apple-touch-icon';l.setAttribute
         ['money', 'المال', moneyN, 'مطلوب منك'], ['home', 'المنزل', homeN, 'يحتاج انتباه'], ['projects', 'المشاريع', projN, 'نشطة'],
         ['buy', 'المشتريات', buyN, 'قيد القرار'], ['health', 'الصحة', healthN, 'سجلات اليوم'], ['jobs', 'الوظائف', jobsN, 'قيد المتابعة'],
         ['news', 'الأخبار', null, 'اقرأ'], ['mail', 'البريد', null, 'مسودات'], ['inbox', 'الوارد', d.inbox, 'غير مصنّف']];
+      if (SEC) { var cn = SEC.counts(); BOX.splice(8, 0, ['worship', 'العبادات', cn.worship, 'للمراجعة'], ['learn', 'التعلم', cn.learn, 'جارية']); BOX.splice(11, 0, ['follow', 'المتابعة', cn.follow, 'تنتظرك']); BOX.splice(BOX.length - 1, 0, ['files', 'الملفات', null, 'ملفاتك']); }
       var mods = [el('div', { class: 'mods' }, BOX.map(function (b) { return mod(b[0], b[1], b[2], b[3]); }))];
       var openGoals = all.filter(function (g) { return g.kind === 'goal' && g.status !== 'done'; }).sort(O.byWhen).slice(0, 3);
       var W = {
@@ -2190,6 +2220,7 @@ try{var l=document.createElement('link');l.rel='apple-touch-icon';l.setAttribute
       };
       out = [];
       homeCfg().order.forEach(function (k) { if (homeCfg().hidden.indexOf(k) === -1 && W[k]) out = out.concat(W[k]()); });
+      if (SEC) out = SEC.home(out);
 
     } else if (S.tab === 'task') {
       var tasks = all.filter(function (x) { return x.kind === 'task'; }).sort(function (a, b) {
@@ -2217,6 +2248,7 @@ try{var l=document.createElement('link');l.rel='apple-touch-icon';l.setAttribute
     } else if (S.tab === 'event') {
       out = calView(all);
       if (S.cal.view !== 'year') out.push(btn('+ إضافة موعد', function () { openSheet('add'); }, 'big'));
+      if (SEC && S.cal.view !== 'year') out.push(el('div', { style: 'height:12px' }), SEC.calTools());
     } else if (S.tab === 'goals') {
       var goals = all.filter(function (g) { return g.kind === 'goal'; }).sort(O.byWhen);
       var allGoals = goals;
@@ -2253,6 +2285,8 @@ try{var l=document.createElement('link');l.rel='apple-touch-icon';l.setAttribute
         }))] : [], section('الالتزامات', bills.filter(function (b) { return moneyDue(all).indexOf(b) === -1; })), section('المعاملات', txs));
       Array.prototype.splice.apply(out, [2, 0].concat(section('مطلوب منك', moneyDue(all), 'warn'), reportView(), recurringView()));
       if (!txs.length && !bills.length && !budgets.length) out.push(empty('لا توجد معاملات في هذا الشهر. اضغط + لتسجيل مصروف أو دخل.'));
+    } else if (SEC && SEC.views[S.tab]) {
+      out = SEC.views[S.tab](all);
     } else if (S.tab === 'more') {
       var n = inboxCount();
       out = [];
@@ -2328,6 +2362,7 @@ try{var l=document.createElement('link');l.rel='apple-touch-icon';l.setAttribute
     cats.reduce(function (p, k) { return p.then(function () { return newsFetch(k).catch(function () { fails++; }); }); }, Promise.resolve())
       .then(function () {
         newsBusy = false;
+        if (fails && SEC) SEC.logErr('الأخبار', 'تعذّر تحديث ' + fails + ' من ' + cats.length + ' أقسام', 'حدّث كود الوسيط في Cloudflare، أو تحقق من الرابط في الإعدادات.');
         newsErr = fails === cats.length ? 'تعذّر تحديث الأخبار. المعروض أدناه (إن وُجد) من آخر تحديث ناجح.' : fails ? 'تعذّر تحديث بعض الأقسام.' : '';
         if (S.tab === 'news' || S.tab === 'today') render(true);
       });
@@ -2886,6 +2921,7 @@ try{var l=document.createElement('link');l.rel='apple-touch-icon';l.setAttribute
   /* داخل قسم: ما لم أفهمه من الجملة يُحفظ في هذا القسم لا في الوارد */
   var CTX_HINT = { task: 'اكتب مهمة أو تحدث…', home: 'اكتب شيئًا للمنزل أو تحدث…', money: 'اكتب أمرًا ماليًا أو تحدث…', goals: 'اكتب هدفًا أو تحدث…', buy: 'اكتب ما تريد شراءه أو تحدث…', projects: 'اكتب مهمة للمشروع أو تحدث…' };
   function ctxDefault(t) {
+    var sc = SEC && SEC.ctx(S.tab, t); if (sc) return sc;
     if (S.tab === 'task') return { kind: 'task', title: t };
     if (S.tab === 'home' || S.tab === 'money') return { kind: 'task', title: t, domain: S.tab };
     if (S.tab === 'goals') return { kind: 'goal', title: t };
@@ -2893,7 +2929,7 @@ try{var l=document.createElement('link');l.rel='apple-touch-icon';l.setAttribute
     if (S.tab === 'projects' && S.proj) return { kind: 'task', title: t, parent: S.proj };
     return { kind: 'inbox', title: t };
   }
-  function cmpHint() { return (S.tab === 'buy' && S.need) ? 'اكتب أو تحدث…' : (S.tab === 'projects' && !S.proj) ? 'اكتب أو تحدث…' : (CTX_HINT[S.tab] || 'اكتب أو تحدث…'); }
+  function cmpHint() { return (S.tab === 'buy' && S.need) ? 'اكتب أو تحدث…' : (S.tab === 'projects' && !S.proj) ? 'اكتب أو تحدث…' : (CTX_HINT[S.tab] || (SEC && SEC.HINT[S.tab]) || 'اكتب أو تحدث…'); }
   function syncComposer() { $('composer').hidden = !$('sheet').hidden; if (!rec) $('cmp').placeholder = cmpHint(); }
   /* شريط الإدخال على الجوال يظهر عند الحاجة: زر + للكتابة، والزر الأوسط للصوت */
   function cmpOpen(focus) { $('composer').classList.add('on'); document.body.classList.add('cmpopen'); syncComposer(); if (focus) try { $('cmp').focus(); } catch (e) {} }
@@ -2902,9 +2938,11 @@ try{var l=document.createElement('link');l.rel='apple-touch-icon';l.setAttribute
   function vui(on) { $('mic').setAttribute('aria-pressed', String(on)); $('cmp').placeholder = on ? 'أستمع…' : cmpHint(); var ob = $('orb'); if (ob) { ob.classList.toggle('live', on); ob.lastChild.textContent = on ? 'احفظ' : 'تحدث'; } }
   function quickSave() {
     var t = $('cmp').value.trim(); if (!t) return false;
-    var f = O.parseCommand(t, today()) || ctxDefault(t);
+    var known = (X && X.command(t, today())) || O.parseCommand(X ? X.english(t) : t, today()), f = known || ctxDefault(t);
+    f.raw = t;
     /* جملة غير مصنّفة لكنها تذكر مجالًا واضحًا (المنزل، المال...): مهمة في هذا المجال بدل الوارد */
-    if (f.kind === 'inbox' && !f.domain) { var gd = O.guessDomain(t); if (gd && gd !== 'other') f = { kind: 'task', title: t, domain: gd }; }
+    if (f.kind === 'inbox' && !f.domain && (!SEC || SEC.allowed('route'))) { var gd = O.guessDomain(t); if (gd && gd !== 'other') f = { kind: 'task', title: t, domain: gd, raw: t }; }
+    if (SEC && f.kind === 'hifz' && SEC.quick(f, t)) { $('cmp').value = ''; cmpClose(); return true; }
     if (f.kind === 'task' && (S.tab === 'home' || S.tab === 'money') && !f.domain) f.domain = S.tab;
     if (f.kind === 'task' && S.tab === 'projects' && S.proj && !f.parent) f.parent = S.proj;
     if (f.kind === 'task' && !f.priority) f.priority = O.guessPriority(t);
@@ -2918,7 +2956,8 @@ try{var l=document.createElement('link');l.rel='apple-touch-icon';l.setAttribute
   function vend(r, save) {
     if (rec !== r) return;
     clearTimeout(vtimer); rec = null; vui(false);
-    if (save) quickSave();
+    if (save && SEC && !SEC.allowed('voice')) { if ($('cmp').value.trim()) { toast('راجع النص ثم اضغط إرسال'); try { $('cmp').focus(); } catch (e) {} } return; }
+    if (save) { S.src = 'صوت'; try { quickSave(); } finally { S.src = null; } }
   }
   function vabort() { var r = rec; if (!r) return; clearTimeout(vtimer); rec = null; vui(false); try { r.abort(); } catch (e) {} }
   var vstopping = false, vheard = false, vt0 = 0, vrestarts = 0;
@@ -2926,7 +2965,7 @@ try{var l=document.createElement('link');l.rel='apple-touch-icon';l.setAttribute
   var IOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   function vlisten() {
     var r = new SR();
-    r.lang = 'ar-SA'; r.continuous = !IOS; r.interimResults = true; r.maxAlternatives = 1;
+    r.lang = lsGet('osai:vlang') || 'ar-SA'; r.continuous = !IOS; r.interimResults = true; r.maxAlternatives = 1;
     vbase = $('cmp').value; vfin = '';
     r.onresult = function (e) {
       if (rec !== r) return;
@@ -3096,7 +3135,7 @@ try{var l=document.createElement('link');l.rel='apple-touch-icon';l.setAttribute
     var text = O.toCsv(S.items);
     $('backup').value = text; $('copy').hidden = false;
     if (downloads) downloads.save({ filename: 'osai-money-' + today() + '.csv', data: text }).then(function () { toast('حُفظ الملف'); }, function () { toast('لم يُحفظ الملف. انسخ النص بدلًا منه.'); });
-    else toast('انسخ النص من الخانة أدناه');
+    else if (SEC && !window.claude) SEC.shareFile('osai-money-' + today() + '.csv', '\ufeff' + text, 'text/csv'); else toast('انسخ النص من الخانة أدناه');
   });
   $('newsUrl').value = lsGet('osai:newsurl') || '';
   $('newsUrl').addEventListener('change', function () { lsSet('osai:newsurl', $('newsUrl').value.trim()); });
@@ -3180,6 +3219,10 @@ try{var l=document.createElement('link');l.rel='apple-touch-icon';l.setAttribute
     if (lsSet('osai:probe', '1')) $('storeNote').textContent = 'بياناتك محفوظة على هذا الجهاز فقط. خذ نسخة احتياطية من هنا بين فترة وأخرى.'; else note('هذا المتصفح لا يسمح بالحفظ: ستضيع البيانات عند إغلاق الصفحة.');
     render(true);
   }
+  if (X && window.OSAI_SECTIONS) try {
+    SEC = window.OSAI_SECTIONS({ S: S, O: O, el: el, btn: btn, empty: empty, mini: mini, icon: icon, ICONS: ICONS, TITLES: TITLES, KIND: KIND, MORE: MORE, DRAWER: DRAWER, DOMN: DOMN, toast: toast, today: today, now: now, newId: newId, fmtDay: fmtDay, fmtNum: fmtNum, fmtMoney: fmtMoney, cur: cur, render: render, go: go, commit: commit, change: change, additions: additions, sel: sel, row: row, lsGet: lsGet, lsSet: lsSet, $: $, gmTok: gmTok, newsUrl: newsUrl });
+    $('vlangBox').appendChild(SEC.prefs());
+  } catch (e) { console.error(e); SEC = null; }
   header(); renderHomeCfg(); render(true);
   if (!window.claude || !window.claude.use) {
     var cloudFail = function () { if (lsGet('osai:acct') === '1') note('تعذّر تحميل المزامنة. تحقق من الاتصال وأعد فتح التطبيق.'); else useLocal(); };
