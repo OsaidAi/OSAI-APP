@@ -302,7 +302,7 @@ try{var l=document.createElement('link');l.rel='apple-touch-icon';l.setAttribute
   <textarea id="backup" dir="ltr" rows="5" placeholder="لاستعادة نسخة: الصق نصها هنا أو اختر الملف" aria-label="نص النسخة الاحتياطية" style="margin-top:8px"></textarea>
   <div class="row" style="margin-top:8px"><input type="file" id="file" accept=".json,application/json" aria-label="ملف النسخة"><button type="button" id="import">استورد</button></div>
   <h2>في هذه النسخة</h2>
-  <p class="note"><b>OSAI 0.26</b> · شكل جديد بنفسجي وأسود، حركة أنعم، وفتح القائمة بالسحب يسارًا. لا توجد تنبيهات أو منبهات بعد: الموعد يظهر في الصفحة ولا يرنّ. القرآن والتعلّم لم يُبنَيا بعد. الإملاء الصوتي في الصفحة الرئيسية.</p>
+  <p class="note"><b>OSAI 0.27</b> · شكل جديد بنفسجي وأسود، حركة أنعم، وفتح القائمة بالسحب يسارًا. لا توجد تنبيهات أو منبهات بعد: الموعد يظهر في الصفحة ولا يرنّ. القرآن والتعلّم لم يُبنَيا بعد. الإملاء الصوتي في الصفحة الرئيسية.</p>
 </section>
 <form class="composer" id="composer" autocomplete="off">
   <input type="text" id="cmp" dir="auto" enterkeyhint="enter" placeholder="اكتب أو تحدث…" aria-label="إدخال سريع">
@@ -932,12 +932,12 @@ try{var l=document.createElement('link');l.rel='apple-touch-icon';l.setAttribute
       EXPV.concat(INCV).some(function (w) { var r = new RegExp('(?:^|\\s)' + A(w) + '(?=\\s|$)').exec(rest); if (r) { mv = { w: w, r: r, k: EXPV.indexOf(w) !== -1 ? 'expense' : 'income' }; return true; } return false; });
       if (mv && num !== null) { kind = mv.k; inferred = true; kw = mv.w; rest = (rest.slice(0, mv.r.index) + ' ' + rest.slice(mv.r.index + mv.r[0].length)).replace(/\s+/g, ' ').trim().replace(/^(?:على)\s+(?:انك|انه)\s+/, ''); }
       /* احتياج شراء: ابغى/محتاج + اشتري */
-      var nm = !kind && new RegExp('^(?:' + ['ابغى', 'ابغي', 'ابي', 'محتاج', 'لازم', 'نفسي', 'ودي'].map(A).join('|') + ')\\s+(?:ان\\s+)?(?:' + ['اشتري', 'اشتر', 'اجيب', 'اشترى'].map(A).join('|') + ')\\s+(?=\\S)').exec(rest);
+      var nm = !kind && new RegExp('^(?:' + ['ابغى', 'ابغي', 'ابغا', 'ابي', 'محتاج', 'لازم', 'نفسي', 'ودي', 'بدي', 'عايز', 'عاوز', 'داير'].map(A).join('|') + ')\\s+(?:ان\\s+)?(?:' + ['اشتري', 'اشتر', 'اجيب', 'اشترى'].map(A).join('|') + ')\\s+(?=\\S)').exec(rest);
       if (nm) { kind = 'need'; inferred = true; rest = rest.slice(nm[0].length); }
     }
     if (!kind) {
       /* نية صريحة بالصياغة: لازم / ابغى / محتاج ... = مهمة */
-      var im = new RegExp('^(?:' + ['لازم', 'يجب', 'ضروري', 'ابغى', 'ابغي', 'ابي', 'ودي', 'نفسي', 'بدي', 'محتاج', 'لا تنسى', 'ما انسى', 'خلني', 'لازم انا'].map(A).join('|') + ')\\s+(?=\\S)').exec(rest);
+      var im = new RegExp('^(?:' + ['لازم', 'يجب', 'ضروري', 'ابغى', 'ابغي', 'ابغا', 'ابي', 'ودي', 'نفسي', 'بدي', 'عايز', 'عاوز', 'داير', 'محتاج', 'لا تنسى', 'ما انسى', 'خلني', 'لازم انا'].map(A).join('|') + ')\\s+(?=\\S)').exec(rest);
       var EV = ['اجتماع', 'موعد', 'مقابله', 'حجز', 'زياره', 'رحله', 'سفر', 'مناسبه', 'عزيمه', 'حفله', 'محاضره', 'امتحان', 'اختبار', 'مباراه', 'مقابلة'];
       var hasW = function (list) { return list.some(function (w) { return new RegExp('(?:^|\\s)' + A(w) + '(?=\\s|$)').test(rest); }); };
       var DEV = ['الغساله', 'غساله', 'الثلاجه', 'ثلاجه', 'التكييف', 'تكييف', 'المكيف', 'مكيف', 'السخان', 'سخان', 'الفرن', 'البوتاجاز', 'الشفاط', 'التلفزيون', 'الشاشه', 'الراوتر', 'المضخه', 'الحنفيه', 'الصنبور', 'الباب', 'المصباح', 'الكهرباء', 'الحمام', 'المطبخ', 'البيت', 'المنزل', 'الشقه', 'المروحه', 'الميكرويف'];
