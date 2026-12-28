@@ -302,7 +302,7 @@ try{var l=document.createElement('link');l.rel='apple-touch-icon';l.setAttribute
   <textarea id="backup" dir="ltr" rows="5" placeholder="لاستعادة نسخة: الصق نصها هنا أو اختر الملف" aria-label="نص النسخة الاحتياطية" style="margin-top:8px"></textarea>
   <div class="row" style="margin-top:8px"><input type="file" id="file" accept=".json,application/json" aria-label="ملف النسخة"><button type="button" id="import">استورد</button></div>
   <h2>في هذه النسخة</h2>
-  <p class="note"><b>OSAI 0.23</b> · شكل جديد بنفسجي وأسود، حركة أنعم، وفتح القائمة بالسحب يسارًا. لا توجد تنبيهات أو منبهات بعد: الموعد يظهر في الصفحة ولا يرنّ. القرآن والتعلّم لم يُبنَيا بعد. الإملاء الصوتي في الصفحة الرئيسية.</p>
+  <p class="note"><b>OSAI 0.24</b> · شكل جديد بنفسجي وأسود، حركة أنعم، وفتح القائمة بالسحب يسارًا. لا توجد تنبيهات أو منبهات بعد: الموعد يظهر في الصفحة ولا يرنّ. القرآن والتعلّم لم يُبنَيا بعد. الإملاء الصوتي في الصفحة الرئيسية.</p>
 </section>
 <form class="composer" id="composer" autocomplete="off">
   <input type="text" id="cmp" dir="auto" enterkeyhint="enter" placeholder="اكتب أو تحدث…" aria-label="إدخال سريع">
@@ -1793,7 +1793,7 @@ try{var l=document.createElement('link');l.rel='apple-touch-icon';l.setAttribute
         [icon(t[0], 22), el('span', { class: 'lbl', text: t[1] }), t[0] === 'more' && n ? el('span', { class: 'badge', text: String(n) }) : null]);
     }));
   }
-  var HOME_W = [['summary', 'ملخص اليوم'], ['tiles', 'بطاقات الأقسام'], ['news', 'الأخبار'], ['jobs', 'الوظائف'], ['overdue', 'المتأخرة'], ['today', 'اليوم'], ['upcoming', 'خلال 7 أيام'], ['bills', 'الالتزامات القريبة'], ['goals', 'الأهداف'], ['open', 'مهام بلا تاريخ']];
+  var HOME_W = [['summary', 'ملخص اليوم'], ['overdue', 'المتأخرة'], ['today', 'اليوم'], ['upcoming', 'خلال 7 أيام'], ['bills', 'الالتزامات القريبة'], ['open', 'مهام بلا تاريخ'], ['tiles', 'بطاقات الأقسام'], ['goals', 'الأهداف'], ['news', 'الأخبار'], ['jobs', 'الوظائف']];
   function homeCfg() {
     var c = {}; try { c = JSON.parse(lsGet('osai:home') || '{}') || {}; } catch (e) {}
     var keys = HOME_W.map(function (w) { return w[0]; });
@@ -1927,11 +1927,13 @@ try{var l=document.createElement('link');l.rel='apple-touch-icon';l.setAttribute
       var nextEv = d.today.concat(d.upcoming).filter(function (x) { return x.kind === 'event'; })[0];
       var evLine = nextEv ? 'أقرب موعد: ' + nextEv.title + ' ' + fmtDay(nextEv.date) + (nextEv.time ? ' ' + nextEv.time : '') : '';
       var urgent = d.overdue.length || d.today.length;
+      var nextItem = d.overdue.concat(d.today, d.upcoming).filter(function (x) { return x.kind === 'task' && x.priority === 'high'; })[0] || d.overdue[0] || d.today[0] || d.upcoming[0];
+      var nextLine = nextItem ? (nextItem.priority === 'high' ? 'مستعجل: ' : 'التالي: ') + nextItem.title + (nextItem.date ? ' · ' + fmtDay(nextItem.date) : '') + (nextItem.time ? ' ' + nextItem.time : '') : '';
       var hero = [el('section', { class: 'hero' + (d.overdue.length ? ' warn' : '') }, [
         el('span', { class: 'heroic' }, [icon(d.overdue.length ? 'alert' : 'ok', 30)]),
         el('div', { class: 'herotx' }, [
-          el('b', { text: d.overdue.length ? 'عندك ' + d.overdue.length + ' متأخرة' : d.today.length ? 'عندك ' + d.today.length + ' في جدول اليوم' : 'كل شيء تمام' }),
-          el('span', { text: urgent ? (evLine || (d.inbox ? d.inbox + ' في الوارد' : '')) : (evLine || 'لا مهام عاجلة اليوم') })
+          el('b', { text: d.overdue.length ? 'عندك ' + d.overdue.length + ' متأخرة' : d.today.length ? 'عندك ' + d.today.length + ' في جدول اليوم' : d.upcoming.length ? 'عندك ' + d.upcoming.length + ' قادمة خلال 7 أيام' : d.open.length ? 'عندك ' + d.open.length + ' مهام بلا تاريخ' : 'كل شيء تمام' }),
+          el('span', { dir: 'auto', text: nextLine || (urgent ? (evLine || (d.inbox ? d.inbox + ' في الوارد' : '')) : (evLine || 'لا مهام عاجلة اليوم')) })
         ])
       ])];
       var openTasks = all.filter(function (x) { return x.kind === 'task' && x.status !== 'done'; }).length;
