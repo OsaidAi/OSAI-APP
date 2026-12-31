@@ -23,14 +23,7 @@ window.OSAI_SECTIONS = function (A) {
     ai: '<path d="M12 3l2 6 6 2-6 2-2 6-2-6-6-2 6-2z"/>', perms: '<rect x="4" y="10" width="16" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/>',
     links: '<path d="M9 15l6-6M10.500 6.500l2-2a4.200 4.200 0 0 1 6 6l-2 2M13.500 17.500l-2 2a4.200 4.200 0 0 1-6-6l2-2"/>'.replace(/(\.\d)00/g, '$1'), security: A.ICONS.shield, errors: '<path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17v.5"/>'
   });
-  A.MORE.push('worship', 'learn', 'files', 'follow', 'memory', 'routine', 'reports', 'focus', 'ai', 'perms', 'links', 'security', 'errors');
-  var D = A.DRAWER;
-  D[0][1].push(['follow', 'المتابعة'], ['focus', 'التركيز والنوم']);
-  D[1][1].push(['worship', 'القرآن والعبادات'], ['learn', 'التعلم']);
-  D[2][1].push(['files', 'الملفات'], ['reports', 'التقارير'], ['ai', 'مركز الذكاء']);
-  D[3][1].splice(1, 0, ['memory', 'الذاكرة'], ['routine', 'الروتين']);
-  D[3][1].splice(D[3][1].length - 1, 0, ['links', 'التكاملات'], ['perms', 'الصلاحيات'], ['security', 'الأمان والخصوصية'], ['errors', 'مركز الأخطاء']);
-  var KTAB = { task: 'task', event: 'event', goal: 'goals', project: 'projects', expense: 'money', income: 'money', bill: 'money', budget: 'money', job: 'jobs', cv: 'jobs', health: 'health', need: 'buy', cand: 'buy', home: 'home', inbox: 'inbox', hifz: 'worship', plan: 'worship', wird: 'worship', learn: 'learn', mem: 'memory', follow: 'follow', routine: 'routine' };
+  var KTAB = { task: 'task', event: 'event', goal: 'goals', project: 'projects', expense: 'money', income: 'money', bill: 'money', budget: 'money', job: 'jobs', cv: 'jobs', health: 'health', need: 'buy', cand: 'buy', home: 'home', inbox: 'inbox', hifz: 'worship', plan: 'worship', wird: 'worship', learn: 'learn', mem: 'memory', follow: 'follow', routine: 'routine', insp: 'insp' };
 
   /* ---------- قطع واجهة ---------- */
   var sp = function (t, c) { return t ? el('span', { class: c || '', dir: 'auto', text: t }) : null; };
@@ -70,7 +63,7 @@ window.OSAI_SECTIONS = function (A) {
   function allowed(k) { var d = ls('del', {})[k]; if (d === undefined) return true; if (d === false) return false; return !d.until || d.until >= today(); }
 
   /* ---------- القرآن والعبادات ---------- */
-  function where() { var w = ls('city', { k: 'cairo' }), c = X.CITIES.filter(function (q) { return q[0] === w.k; })[0]; if (w.k === 'geo' && isFinite(w.lat)) return { k: 'geo', name: 'موقعك الحالي', lat: w.lat, lng: w.lng, tz: Intl.DateTimeFormat().resolvedOptions().timeZone, m: w.m || 'egypt' }; c = c || X.CITIES[0]; return { k: c[0], name: c[1], lat: c[2], lng: c[3], tz: c[4], m: c[5] }; }
+  function where() { var w = ls('city', { k: 'alex' }), c = X.CITIES.filter(function (q) { return q[0] === w.k; })[0]; if (w.k === 'geo' && isFinite(w.lat)) return { k: 'geo', name: 'موقعك الحالي', lat: w.lat, lng: w.lng, tz: Intl.DateTimeFormat().resolvedOptions().timeZone, m: w.m || 'egypt' }; c = c || X.CITIES[0]; return { k: c[0], name: c[1], lat: c[2], lng: c[3], tz: c[4], m: c[5] }; }
   function times(d) { var w = where(); return X.prayers(d, w.lat, w.lng, X.tzOffset(w.tz, d), w.m); }
   var PR = [['fajr', 'الفجر'], ['sunrise', 'الشروق'], ['dhuhr', 'الظهر'], ['asr', 'العصر'], ['maghrib', 'المغرب'], ['isha', 'العشاء']];
   function fajrIcs() {
@@ -194,7 +187,7 @@ window.OSAI_SECTIONS = function (A) {
     return L;
   }
   function briefBox(kind) { return el('ul', { class: 'brief' }, briefLines(kind).map(function (l) { return el('li', {}, [el('button', { type: 'button', class: 'menurow', onclick: function () { A.go(l[0]); } }, [el('span', { class: 'lic t-' + l[0] }, [icon(l[0], 18)]), el('span', { class: 'mt', dir: 'auto', text: l[1] })])]); })); }
-  var AUTO = [['morning', 'تقرير الصباح فوق البوكسات', 'أول فتحة للتطبيق كل يوم قبل الظهر'], ['evening', 'تقرير المساء فوق البوكسات', 'أول فتحة بعد 7 مساءً'], ['week', 'المراجعة الأسبوعية', 'أول فتحة يوم الجمعة'], ['month', 'مراجعة الشهر', 'أول فتحة في آخر يوم من الشهر']];
+  var AUTO = [['morning', 'تقرير الصباح أعلى الرئيسية', 'أول فتحة للتطبيق كل يوم قبل الظهر'], ['evening', 'تقرير المساء أعلى الرئيسية', 'أول فتحة بعد 7 مساءً'], ['week', 'المراجعة الأسبوعية', 'أول فتحة يوم الجمعة'], ['month', 'مراجعة الشهر', 'أول فتحة في آخر يوم من الشهر']];
   function autoDue() {
     var on = ls('auto', {}), seen = ls('autoseen', {}), T = today(), h = new Date().getHours(), d = new Date().getDay(), last = O.addDays(T, 1).slice(8) === '01';
     if (ls('autopause', false)) return null;
@@ -328,6 +321,11 @@ window.OSAI_SECTIONS = function (A) {
   var PROV = { claude: ['Claude', 'https://claude.ai/new'], chatgpt: ['ChatGPT', 'https://chatgpt.com/'], gemini: ['Gemini', 'https://gemini.google.com/app'] };
   var JOBS = [['plan', 'رتّب يومي وأولوياتي', 'رتّب لي أولويات اليوم واقترح ترتيبًا دون فرض أوقات.'], ['write', 'اكتب لي رسالة أو مستندًا', 'ساعدني في كتابة: '], ['research', 'ابحث لي عن موضوع', 'ابحث في الموضوع التالي واذكر المصادر وتواريخها: '], ['analyze', 'حلّل وضع مشاريعي وأهدافي', 'حلّل وضع مشاريعي وأهدافي: ما العالق، وما الخطوة التالية لكل واحد؟']];
   var CTX = [['tasks', 'المهام'], ['events', 'المواعيد'], ['goals', 'الأهداف'], ['projects', 'المشاريع'], ['learn', 'التعلم'], ['memory', 'الذاكرة المعتمدة'], ['health', 'الصحة']];
+  /* أزرار تنسخ السؤال مع السياق المسموح (بلا مال) وتفتح المساعد الخارجي */
+  function handoff(t, job) {
+    var first = ls('airoute', {})[job], keys = Object.keys(PROV).sort(function (a, b) { return (b === first) - (a === first); });
+    return keys.map(function (k) { return el('a', { href: PROV[k][1], target: '_blank', rel: 'noopener noreferrer', onclick: function () { copy(t + '\n\nقواعد: لا تخترع معلومات عني.\n\n' + X.context(S.items, today(), ls('aictx', { tasks: 1, events: 1, goals: 1, projects: 1 })), 'نُسخ السؤال. ألصقه في ' + PROV[k][0]); audit('نُسخ سؤال لاستخدامه في ' + PROV[k][0], 'المساعد'); }, text: PROV[k][0] }); });
+  }
   function aiView() {
     var rt = ls('airoute', {}), on = ls('aictx', { tasks: 1, events: 1, goals: 1, projects: 1 }), j = S.aj || 'plan', J = JOBS.filter(function (q) { return q[0] === j; })[0], pv = rt[j] || 'claude';
     var q = el('textarea', { rows: '3', dir: 'auto', 'aria-label': 'طلبك' }); q.value = S.aq && S.aq.j === j ? S.aq.t : J[2]; q.addEventListener('input', function () { S.aq = { j: j, t: q.value }; });
@@ -339,7 +337,7 @@ window.OSAI_SECTIONS = function (A) {
     var rp = el('textarea', { rows: '3', dir: 'auto', placeholder: 'ألصق رد المساعد هنا', 'aria-label': 'رد المساعد' });
     out.push(h2('حوّل الرد إلى خطوات'), box([rp, el('div', { class: 'row', style: 'margin-top:8px' }, [btn('استخرج الاقتراحات', function () { S.prop = X.proposals(rp.value).map(function (l) { var f = X.command(l, today()) || O.parseCommand(l, today()) || { kind: 'task', title: l }; if (['expense', 'income', 'bill', 'budget'].indexOf(f.kind) !== -1) f = { kind: 'inbox', title: l }; f.raw = l; return f; }); if (!S.prop.length) toast('ما لقيت سطورًا تبدأ بـ «-» أو رقم'); render(); }, 'primary')]), el('p', { class: 'hint', text: 'لا يُضاف شيء إلا الذي توافق عليه.' })]));
     if (S.prop && S.prop.length) out.push(h2('اقتراحات تنتظرك (' + S.prop.length + ')', 'warn'), ul(S.prop.map(function (f, i) { var drop = function () { S.prop = S.prop.filter(function (z, k) { return k !== i; }); }; return card('ai', f.title, [sp(A.KIND[f.kind]), f.date ? sp(fmtDay(f.date)) : null], [btn('أوافق', function () { drop(); S.src = 'اقتراح مساعد وافقت عليه'; if (!add('أُضيف إلى ' + A.KIND[f.kind] + ': ' + f.title, [f])) render(); S.src = null; }, 'small primary'), btn('تجاهل', function () { drop(); render(); })]); })));
-    out.push(note('المساعد لا يعمل داخل التطبيق تلقائيًا بعد. هذا يحتاج مفتاح API مدفوعًا على خادم، وهو قرارك.'));
+    out.push(note('المساعد الداخلي يجاوب من بياناتك فقط. الأسئلة المفتوحة تحتاج مساعدًا خارجيًا، وربطه مباشرة داخل التطبيق يحتاج مفتاح API مدفوعًا على خادم.'));
     return out;
   }
 
@@ -467,12 +465,13 @@ window.OSAI_SECTIONS = function (A) {
     var k = autoDue(); if (!k) return out;
     return [el('div', { class: 'card bcard' }, [el('div', { class: 'calnav' }, [el('b', { style: 'text-align:start', text: { morning: 'تقرير الصباح', evening: 'تقرير المساء', week: 'مراجعة الأسبوع', month: 'مراجعة الشهر' }[k] }), btn('تم', function () { var s = ls('autoseen', {}); s[k] = today(); put('autoseen', s); audit('عُرض ' + k, 'أتمتة'); render(); })]), briefBox(k)])].concat(out);
   }
-  function ctx(tab, t) { return tab === 'learn' ? { kind: 'learn', title: t } : tab === 'follow' ? { kind: 'follow', title: t } : tab === 'memory' ? { kind: 'mem', title: t } : tab === 'worship' ? { kind: 'wird', title: t } : null; }
-  var HINT = { learn: 'اكتب اسم دورة أو كتاب…', follow: 'اكتب ما تنتظره…', memory: 'اكتب معلومة أتذكرها…', worship: 'حفظت سورة… أو اكتب عبادة' };
+  function ctx(tab, t) { return tab === 'learn' ? { kind: 'learn', title: t } : tab === 'follow' ? { kind: 'follow', title: t } : tab === 'memory' ? { kind: 'mem', title: t } : tab === 'worship' ? { kind: 'wird', title: t } : tab === 'insp' ? { kind: 'insp', title: t } : null; }
+  var HINT = { learn: 'اكتب اسم دورة أو كتاب…', follow: 'اكتب ما تنتظره…', memory: 'اكتب معلومة أتذكرها…', worship: 'حفظت سورة… أو اكتب عبادة', insp: 'اكتب آية أو دعاء أو اقتباسًا…' };
   function prefs() { var l = A.sel('vlang', 'لغة الإملاء', [['ar-SA', 'العربية'], ['en-US', 'English']], A.lsGet('osai:vlang') || 'ar-SA'); l.addEventListener('change', function () { A.lsSet('osai:vlang', l.value); }); return l; }
 
   applyFocus(); lock();
   return { views: { worship: worshipView, learn: learnView, follow: followView, memory: memoryView, routine: routineView, reports: reportsView, focus: focusView, files: filesView, ai: aiView, perms: permsView, links: linksView, security: securityView, errors: errorsView },
+    times: times, city: function () { return where().name; }, handoff: handoff,
     search: search, actions: actions, attach: attach, quick: quick, home: home, ctx: ctx, HINT: HINT, audit: audit, logErr: logErr, allowed: allowed, calTools: calTools, prefs: prefs, shareFile: shareFile, quiet: function () { return !!ls('focus', null); },
     counts: function () { var T = today(); return { worship: X.hifzStats(S.items, T).due.length, learn: kindOf('learn').filter(function (x) { return x.status !== 'done'; }).length, follow: X.followups(S.items, T).filter(function (f) { return f.late || f.item.kind === 'follow'; }).length, files: (FL || []).length }; } };
 };

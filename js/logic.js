@@ -129,6 +129,7 @@
         return { ltype: has(X.LTYPES, f.ltype) ? f.ltype : 'course', total: tot, current: tot ? Math.min(cu, tot) : cu, unit: t(f.unit, 20) || null, notes: (Array.isArray(f.notes) ? f.notes : []).filter(function (n) { return n && t(n.text, 1); }).slice(-80).map(function (n) { return { at: t(n.at, 40), text: String(n.text).trim().slice(0, 1000) }; }) };
       },
       mem: function (f) { return { cat: has(X.MEMCATS, f.cat) ? f.cat : 'info', approved: f.approved === true, source: t(f.source, 80) || 'أدخلتها أنت', verified: okDate(f.verified) ? f.verified : null }; },
+      insp: function (f) { return { pinned: f.pinned === true, by: t(f.by, 80) || null }; },
       follow: function (f) { return { who: t(f.who, 80) || null, note: long(f.note, 500) }; },
       routine: function (f) {
         var st = (Array.isArray(f.steps) ? f.steps : String(f.steps || '').split(/\n|،|,/)).map(function (x) { return t(x, 120); }).filter(Boolean).slice(0, 30);
@@ -140,6 +141,8 @@
     X.extend = function (item, f) { var fn = EXT[item.kind]; if (fn) { var add = fn(f); Object.keys(add).forEach(function (k) { item[k] = add[k]; }); } if (EXT[item.kind] && https(f.link)) item.link = f.link; var raw = long(f.raw, 500); if (raw && raw !== item.title) item.raw = raw; return item; };
     X.KINDS2 = Object.keys(EXT);
 
+    /* إلهام اليوم: المثبّت أولًا، وإلا عنصر واحد لكل يوم بالدور فلا يتكرر حتى تنتهي القائمة */
+    X.inspire = function (items, today) { var l = live(items).filter(function (x) { return x.kind === 'insp'; }).sort(function (a, b) { return a.created < b.created ? -1 : 1; }); if (!l.length) return null; var p = l.filter(function (x) { return x.pinned; })[0]; return p || l[Math.floor(Date.parse(today + 'T00:00:00Z') / 864e5) % l.length]; };
     X.streakOf = function (checks, today) { var s = {}, n = 0, d = today; checks.forEach(function (c) { s[c] = 1; }); if (!s[d]) d = O.addDays(d, -1); while (s[d]) { n++; d = O.addDays(d, -1); } return n; };
     X.dueOn = function (x, date) { return !x.days || !x.days.length || x.days.indexOf(dow(date)) !== -1; };
 
