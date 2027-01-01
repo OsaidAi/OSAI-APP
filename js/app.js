@@ -760,13 +760,19 @@
     $('backBtn').hidden = !(canBack() && ['today', 'inbox', 'more'].indexOf(S.tab) === -1);
     document.body.classList.toggle('asst', S.tab === 'assistant' && !S.q);
   }
+  /* الشريط يُبنى مرة واحدة ثم تُحدَّث حالته فقط، فينزلق المؤشر بين الأقسام بدل أن يُرسم من جديد */
   function renderTabs() {
-    var nav = OS.navOf(S.tab), active = nav === 'today' || nav === 'inbox' || nav === 'ws' ? nav : 'more', n = inboxCount();
-    $('tabs').replaceChildren.apply($('tabs'), TABS.map(function (t) {
-      if (t[0] === 'orb') return el('button', { type: 'button', class: 'orb' + (rec ? ' live' : ''), id: 'orb', 'aria-label': 'تحدث: سجّل أو اسأل', onclick: orbTap }, [el('span', { class: 'orbc' }, [icon('mic', 26)]), el('span', { class: 'lbl', text: rec ? 'احفظ' : t[1] })]);
-      return el('button', { type: 'button', 'aria-current': String(active === t[0]), onclick: function () { S.ws = null; S.inf = null; go(t[0]); } },
-        [icon(t[0], 22), el('span', { class: 'lbl', text: t[1] }), t[0] === 'inbox' && n ? el('span', { class: 'badge', text: String(n) }) : null]);
-    }));
+    var bar = $('tabs'), nav = OS.navOf(S.tab), active = nav === 'today' || nav === 'inbox' || nav === 'ws' ? nav : 'more', n = inboxCount();
+    if (!$('tind')) {
+      bar.replaceChildren(el('i', { id: 'tind', 'aria-hidden': 'true' }));
+      TABS.forEach(function (t) {
+        bar.appendChild(t[0] === 'orb' ? el('button', { type: 'button', class: 'orb', id: 'orb', 'aria-label': 'تحدث: سجّل أو اسأل', onclick: orbTap }, [el('span', { class: 'orbc' }, [icon('mic', 25)]), el('span', { class: 'lbl', text: t[1] })])
+          : el('button', { type: 'button', 'data-t': t[0], onclick: function () { S.ws = null; S.inf = null; go(t[0]); } }, [icon(t[0], 22), el('span', { class: 'lbl', text: t[1] }), t[0] === 'inbox' ? el('span', { class: 'badge', id: 'tbadge' }) : null]));
+      });
+    }
+    TABS.forEach(function (t, i) { if (t[0] === 'orb') return; var on = active === t[0]; bar.querySelector('[data-t="' + t[0] + '"]').setAttribute('aria-current', String(on)); if (on) $('tind').style.transform = 'translateX(' + -100 * i + '%)'; });
+    $('tbadge').textContent = String(n); $('tbadge').hidden = !n;
+    $('orb').classList.toggle('live', !!rec); $('orb').lastChild.textContent = rec ? 'احفظ' : 'تحدث';
   }
   function homeCfg() {
     var c = {}; try { c = JSON.parse(lsGet('osai:home2') || '{}') || {}; } catch (e) {}

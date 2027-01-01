@@ -332,6 +332,7 @@ window.OSAI_SHELL = function (A) {
       if (n[0] === 'ws' && act === 'ws') SPACES.forEach(function (s) { var cu = S.tab === 'ws' ? S.ws === s.k : spaceOf(S.tab) === s; o.push(el('button', { type: 'button', class: 'ssub', 'aria-current': String(cu), text: s.n, onclick: function () { S.ws = s.k; go('ws'); } })); });
       return o;
     }, []));
+    var cur = $('snav').querySelector('.sitem[aria-current="true"]'), si = $('sind'); si.hidden = !cur; if (cur) { si.style.height = cur.offsetHeight + 'px'; si.style.transform = 'translateY(' + cur.offsetTop + 'px)'; }
     $('sprof').replaceChildren(el('span', { class: 'dav' }, [S.name ? el('b', { text: S.name.slice(0, 1) }) : icon('user', 20)]), el('span', { class: 'ltx' }, [el('b', { dir: 'auto', text: S.name || 'حسابك' }), el('small', { text: A.signed() ? 'المزامنة مفعّلة' : 'على هذا الجهاز' })]));
   }
 

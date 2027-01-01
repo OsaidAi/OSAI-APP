@@ -1,6 +1,6 @@
-const C='osai-v9';
+const C='osai-v10';
 /* ملفات التشغيل تُحفظ عند التثبيت ليعمل التطبيق بلا إنترنت من أول مرة بعد كل تحديث */
-const APP=['./','css/base.css?v=2','css/os.css?v=2'].concat(['core','logic','brain','sections','shell','app'].map(n=>'js/'+n+'.js?v=2'));
+const APP=['./','css/base.css?v=21','css/os.css?v=21'].concat(['core','logic','brain','sections','shell','app'].map(n=>'js/'+n+'.js?v=21'));
 self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil(caches.open(C).then(c=>Promise.all(APP.map(u=>fetch(u,{cache:'no-store'}).then(r=>r.ok&&c.put(u,r)).catch(()=>{})))));});
 self.addEventListener('activate',e=>e.waitUntil((async()=>{for(const k of await caches.keys())if(k.startsWith('osai-')&&k!==C)await caches.delete(k);await self.clients.claim();})()));
 /* المكتبات والخطوط: من النسخة المحفوظة فورًا، وتُحدَّث في الخلفية */

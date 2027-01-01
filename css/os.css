@@ -209,3 +209,52 @@ kbd{font:12px/1 ui-monospace,Consolas,monospace;border:1px solid var(--line);bor
 @media (min-width:1500px){.grid{columns:3}.wrap{max-width:1240px}}
 @media (prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition:none!important}}
 .dav .ic{fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round}
+
+/* ---------- 2.1: السلاسة. سطوح بلا حدود، شريط زجاجي عائم، وحركة قصيرة ---------- */
+:root{--card1:#17171d;--card2:#17171d;--glass:#1c1c24e6;--spring:cubic-bezier(.3,1.25,.5,1)}
+:root[data-theme="light"]{--card1:#fff;--card2:#fff;--glass:#ffffffe0}
+button,a,summary,label{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+button{min-height:44px}
+.wrap{padding-bottom:calc(132px + env(safe-area-inset-bottom,0px))}
+.wcardx,.stack,.tile,.space,.kpi,.card,.stat{border-color:transparent;border-radius:18px}
+.wcardx{padding:16px}.wcardx .stack{margin:0 -16px -8px}.wcardx .line{padding-inline:16px}
+.menubtn,.searchbtn{border-color:transparent}
+.hq button,.starters button,.starters a{border-color:transparent;background:var(--panel2)}
+.grid{gap:14px}
+.hello2 h1{font-size:26px}
+.line{min-height:60px}
+.tile:hover,.space:hover,.kpi:hover{border-color:transparent}
+.tile:active,.space:active{transform:scale(.985)}
+.strip{gap:6px;border:0;margin-bottom:14px}
+.strip button{border:0;border-radius:14px;background:var(--card1);margin:0;padding:7px 14px;transition:background .2s,color .2s}
+.strip button[aria-current="true"]{background:var(--accent);color:#fff}
+.vin{animation:vin .18s ease-out}@keyframes vin{from{opacity:.25;transform:translateY(5px)}}
+.splash{transition:opacity .2s,visibility 0s .2s}
+.sheet{border-radius:24px 24px 0 0;border-color:transparent}
+#toast div{background:var(--fg);color:var(--bg);border:0;border-radius:16px;min-height:48px;padding:6px 16px;animation:tin .22s ease-out}
+#toast button{border:0;color:inherit;background:none;text-decoration:underline;text-underline-offset:4px;font-weight:600;padding:0 8px;min-height:40px}
+@keyframes tin{from{opacity:0;transform:translateY(12px)}}
+@media (max-width:899px){
+  #tabs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:0;bottom:calc(12px + env(safe-area-inset-bottom,0px));width:min(460px,calc(100% - 24px));padding:6px;border:1px solid var(--line);border-radius:40px;background:var(--glass);-webkit-backdrop-filter:blur(22px) saturate(1.7);backdrop-filter:blur(22px) saturate(1.7);box-shadow:0 10px 34px #0007}
+  #tabs button{min-height:54px;border-radius:32px;font-size:12px;padding:4px 0;transition:color .25s}
+  #tabs button[aria-current="true"]{color:#fff;border-radius:32px;font-weight:500}
+  #tabs button[aria-current="true"] .ic{fill:none}
+  #tind{position:absolute;top:6px;bottom:6px;right:6px;width:calc((100% - 12px)/5);border-radius:32px;background:var(--accent);transition:transform .38s var(--spring)}
+  #tabs .badge{top:2px;inset-inline-end:10px;background:var(--hi);color:#14141a}
+  :root[data-theme="light"] #tabs .badge{color:#fff}
+  .orbc{top:-22px;width:54px;height:54px;margin-left:-27px;box-shadow:0 0 0 4px var(--bg),0 6px 18px #5b3fd155}
+  .kpis{grid-template-columns:repeat(4,minmax(0,1fr));gap:0;padding:12px 4px;border-radius:18px;background:var(--card1);margin-bottom:14px}
+  .kpi{display:flex;flex-direction:column;align-items:center;gap:0;padding:2px;min-height:52px;background:none;text-align:center}.kpi .kic{display:none}
+  .kpi>span:last-child{font-size:12px}
+}
+@media (min-width:900px){
+  .wrap{padding-bottom:100px}
+  .snw{position:relative}#snav{position:relative}
+  #sind{position:absolute;top:0;left:0;right:0;border-radius:12px;background:var(--accent-soft);transition:transform .32s var(--spring)}
+  .sitem[aria-current="true"],.sitem[aria-current="true"]:hover{background:none}
+  .strip{margin-bottom:16px}
+}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){#tabs{background:var(--panel)}}
+@media (prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition:none!important}}
+#view>ul>li,#view ul.list>li{border-color:transparent;border-radius:18px}
+#tabs button[aria-current="true"] .badge{background:#fff;color:#2c1d78}
