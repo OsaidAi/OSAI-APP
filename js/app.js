@@ -925,7 +925,7 @@
     syncComposer();
     greet();
     if (!S.ready && !S.warm) return;
-    $('splash').classList.add('gone');
+    window.osaiIntro();
     var out = [], all = O.live(S.items);
     if (S.q && SEC) out = SEC.search(S.q);
     else if (S.q) {

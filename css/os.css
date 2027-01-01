@@ -229,7 +229,6 @@ button{min-height:44px}
 .strip button{border:0;border-radius:14px;background:var(--card1);margin:0;padding:7px 14px;transition:background .2s,color .2s}
 .strip button[aria-current="true"]{background:var(--accent);color:#fff}
 .vin{animation:vin .18s ease-out}@keyframes vin{from{opacity:.25;transform:translateY(5px)}}
-.splash{transition:opacity .2s,visibility 0s .2s}
 .sheet{border-radius:24px 24px 0 0;border-color:transparent}
 #toast div{background:var(--fg);color:var(--bg);border:0;border-radius:16px;min-height:48px;padding:6px 16px;animation:tin .22s ease-out}
 #toast button{border:0;color:inherit;background:none;text-decoration:underline;text-underline-offset:4px;font-weight:600;padding:0 8px;min-height:40px}
@@ -258,3 +257,22 @@ button{min-height:44px}
 @media (prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition:none!important}}
 #view>ul>li,#view ul.list>li{border-color:transparent;border-radius:18px}
 #tabs button[aria-current="true"] .badge{background:#fff;color:#2c1d78}
+
+/* الافتتاحية: الشعار يرسم نفسه ثم يضيء المثلث. إذا تأخر التحميل ينبض المثلث بدل شريط وهمي */
+.splash{position:fixed;inset:0;z-index:100;pointer-events:none;background:var(--bg);display:grid;place-items:center;transition:opacity .38s ease-in,visibility 0s .38s;animation:sphide 0s 6s forwards}
+@keyframes sphide{to{visibility:hidden}}
+.splash>*{grid-area:1/1}
+.intro{width:min(250px,64vw);overflow:visible;fill:none;transition:transform .38s cubic-bezier(.5,0,.9,.4)}
+.intro .ln{stroke:var(--fg);stroke-width:3.2;stroke-dasharray:1 1;stroke-dashoffset:1;opacity:0;animation:draw .7s cubic-bezier(.6,0,.2,1) forwards}
+.intro .l2{animation-delay:.1s}.intro .l3{animation-delay:.2s}.intro .l4{animation-delay:.36s;animation-duration:.45s}
+@keyframes draw{1%{opacity:1}to{opacity:1;stroke-dashoffset:0}}
+.intro .tr{fill:var(--accent);transform-box:fill-box;transform-origin:50% 70%;transform:scale(0);animation:lit .5s .72s var(--spring) forwards,wait 1.3s 1.7s ease-in-out infinite}
+@keyframes lit{to{transform:scale(1)}}@keyframes wait{50%{opacity:.35}}
+.intro .rg{stroke:var(--hi);stroke-width:1;transform-box:fill-box;transform-origin:center;opacity:0;animation:ring .7s .82s ease-out forwards}
+@keyframes ring{0%{opacity:.8;transform:scale(.5)}to{opacity:0;transform:scale(5)}}
+.sglow{width:520px;height:520px;border-radius:50%;background:radial-gradient(closest-side,var(--accent-soft),transparent);opacity:0;transform:scale(.5);animation:glow .9s .7s ease-out forwards}
+@keyframes glow{to{opacity:1;transform:none}}
+.splash.gone{opacity:0;visibility:hidden}.splash.gone .intro{transform:scale(1.18)}
+.splash.quick .ln,.splash.quick .sglow,.splash.quick .tr{animation:none;opacity:1;stroke-dashoffset:0;transform:none}.splash.quick .rg{display:none}.splash.quick{transition-duration:.15s}
+.splash{overflow:hidden;grid-template:100%/100%}.intro{position:relative;z-index:1}
+.sglow{position:absolute;top:50%;left:50%;margin:-260px 0 0 -260px;background:radial-gradient(closest-side,#7d5cf252,#7d5cf21c 45%,transparent)}
