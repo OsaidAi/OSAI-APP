@@ -1,0 +1,10 @@
+const P='rattib-',C=P+'v1',APP=['./','app.css?v=1','logic.js?v=1','app.js?v=1','manifest.webmanifest','icon-192.png'];
+self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil(caches.open(C).then(c=>c.addAll(APP.map(u=>new Request(u,{cache:'reload'})))));});
+self.addEventListener('activate',e=>e.waitUntil((async()=>{for(const k of await caches.keys())if(k.startsWith(P)&&k!==C)await caches.delete(k);await self.clients.claim();})()));
+self.addEventListener('fetch',e=>{const r=e.request,u=new URL(r.url);if(r.method!=='GET')return;
+const font=u.hostname==='fonts.googleapis.com'||u.hostname==='fonts.gstatic.com';if(!font&&u.origin!==location.origin)return;
+e.respondWith((async()=>{const c=await caches.open(C),hit=await c.match(r,{ignoreSearch:r.mode==='navigate'});
+if(font&&hit)return hit;
+const net=fetch(r,font?{}:{cache:'no-cache'}).then(x=>{if(x.ok||x.type==='opaque')c.put(r,x.clone());return x;});
+if(!hit)return net;
+return Promise.race([net.catch(()=>hit),new Promise(ok=>setTimeout(()=>ok(hit),2000))]);})());});

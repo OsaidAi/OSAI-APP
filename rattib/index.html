@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#eef2f5">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="رتّب">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="description" content="منظّم شخصي: يومك وجدولك ومالك واشتراكاتك ومهامك في مكان واحد">
+<title>رتّب</title>
+<script>window.rTheme=function(){var t='auto';try{t=localStorage.getItem('rattib:theme')||'auto'}catch(e){}if(t==='auto')t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';document.documentElement.dataset.theme=t;document.querySelector('meta[name=theme-color]').content=t==='dark'?'#0e1519':'#eef2f5'};rTheme();try{matchMedia('(prefers-color-scheme: dark)').addEventListener('change',rTheme)}catch(e){}</script>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="app.css?v=1">
+</head>
+<body>
+<header id="top"><div><p id="date"></p><h1 id="title"></h1></div><button type="button" class="ico" id="gear" aria-label="الإعدادات"></button></header>
+<main id="view"></main>
+<nav id="nav" aria-label="الأقسام"><i id="ind" aria-hidden="true"></i></nav>
+<dialog id="dlg" aria-labelledby="dlgT"></dialog>
+<div id="toast" role="status" aria-live="polite" hidden></div>
+<noscript>يحتاج التطبيق إلى تفعيل JavaScript.</noscript>
+<script src="logic.js?v=1"></script>
+<script src="app.js?v=1"></script>
+</body>
+</html>

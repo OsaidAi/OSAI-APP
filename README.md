@@ -4,3 +4,7 @@
 
 - البنية وقواعد العمل: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
 - الحالة وما ينقص: [docs/PROJECT_STATE.md](docs/PROJECT_STATE.md)
+
+## رتّب
+
+منظّم شخصي مستقل في مجلد [`rattib/`](rattib/): اليوم، الجدول، المال، الاشتراكات، المهام. `logic.js` للحسابات و`app.js` للواجهة. بيانات المستخدم على جهازه فقط ولا تُكتب في المستودع.
