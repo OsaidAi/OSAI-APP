@@ -327,6 +327,8 @@
     };
     P.remText = function (m) { return m === 0 ? 'في وقته' : m < 0 ? 'بعده بـ ' + P.span(-m) : 'قبل ' + P.span(m); };
     P.span = function (m) { return m % 10080 === 0 ? P.count(m / 10080, 'أسبوع', 'أسبوعين', 'أسابيع') : m % 1440 === 0 ? P.count(m / 1440, 'يوم', 'يومين', 'أيام') : m % 60 === 0 ? P.count(m / 60, 'ساعة', 'ساعتين', 'ساعات') : P.count(m, 'دقيقة', 'دقيقتين', 'دقائق'); };
+    /* بلا ساعة محددة نذكر اليوم، لا «الآن» */
+    P.remWhen = function (m, tm) { return !tm && m === 0 ? 'اليوم' : !tm && m === 1440 ? 'بكرة' : m > 0 ? 'بعد ' + P.span(m) : m < 0 ? 'مضى ' + P.span(-m) : 'الآن'; };
     /* كل التنبيهات المستحقة بين لحظتين (بالوقت المحلي) */
     P.reminders = function (items, from, to, def) {
       var out = [], at = function (d, tm) { var p = d.split('-'), q = tm.split(':'); return new Date(+p[0], +p[1] - 1, +p[2], +q[0], +q[1]).getTime(); }, d0 = O.ymd(new Date(from)), span = Math.min(40, Math.ceil((to - from) / 864e5) + 31);

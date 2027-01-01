@@ -14,7 +14,7 @@
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="preload" href="fonts/alx-ar.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/plex-ar-400.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="app/app.css?v=30">
+<link rel="stylesheet" href="app/app.css?v=31">
 <script>
 /* المظهر يُضبط قبل أول رسم فلا تومض الشاشة */
 window.osaiTheme=function(){var g=function(k,d){try{return localStorage.getItem('osai:'+k)||d}catch(e){return d}},r=document.documentElement,t=g('theme','dark'),b=g('bg','silk'),l=g('lang','ar');if(t==='auto')t=matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';r.setAttribute('data-theme',t);r.lang=l;r.dir=l==='en'?'ltr':'rtl';var h=g('ah','258'),L={190:[33,32],160:[30,29],330:[49,46],24:[41,38]}[h]||[57,47];r.style.setProperty('--ah',h);r.style.setProperty('--abl',L[0]+'%');r.style.setProperty('--atl',L[1]+'%');r.style.setProperty('--img',/^(silk|aurora|night|dunes)$/.test(b)?'url('+new URL('bg/'+b+(t==='light'?'-l':'-d')+'.webp',document.baseURI).href+')':'none');var m=document.querySelector('meta[name=theme-color]');if(m)m.content=t==='light'?'#f3f0fa':'#0c0a14'};osaiTheme();
@@ -33,20 +33,22 @@ window.OSAI_FIREBASE={"apiKey":"AIzaSyBvWH7dq9h_RCDjl94NEdFCxeyGN6265jw","authDo
 <nav id="menu" aria-label="كل الأقسام" aria-hidden="true"></nav>
 <div id="toast" aria-live="polite"></div>
 <noscript><p style="padding:24px">OSAI يحتاج JavaScript ليعمل.</p></noscript>
-<script src="app/core.js?v=30"></script>
-<script src="app/logic.js?v=30"></script>
-<script src="app/brain.js?v=30"></script>
-<script src="app/plus.js?v=30"></script>
-<script src="app/ui.js?v=30"></script>
-<script src="app/store.js?v=30"></script>
-<script src="app/items.js?v=30"></script>
-<script src="app/svc.js?v=30"></script>
-<script src="app/omni.js?v=30"></script>
-<script src="app/v-day.js?v=30"></script>
-<script src="app/v-life.js?v=30"></script>
-<script src="app/v-work.js?v=30"></script>
-<script src="app/v-info.js?v=30"></script>
-<script src="app/app.js?v=30"></script>
+<script src="app/core.js?v=31"></script>
+<script src="app/duas.js?v=31"></script>
+<script src="app/logic.js?v=31"></script>
+<script src="app/brain.js?v=31"></script>
+<script src="app/plus.js?v=31"></script>
+<script src="app/ui.js?v=31"></script>
+<script src="app/store.js?v=31"></script>
+<script src="app/items.js?v=31"></script>
+<script src="app/svc.js?v=31"></script>
+<script src="app/push.js?v=31"></script>
+<script src="app/omni.js?v=31"></script>
+<script src="app/v-day.js?v=31"></script>
+<script src="app/v-life.js?v=31"></script>
+<script src="app/v-work.js?v=31"></script>
+<script src="app/v-info.js?v=31"></script>
+<script src="app/app.js?v=31"></script>
 <script>OS.start()</script>
 </body>
 </html>

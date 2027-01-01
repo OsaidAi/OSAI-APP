@@ -118,11 +118,11 @@
   };
   /* ---------- التشغيل ---------- */
   U.start = () => {
-    addEventListener('load', worker); U._w = wide(); U.look(); U.boot(); U.fload().then(() => U.render()); U.applyFocus(); U.lock();
+    addEventListener('load', worker); U.pushBoot(); U._w = wide(); U.look(); U.boot(); U.fload().then(() => U.render()); U.applyFocus(); U.lock();
     let lt = T(), ph = U.phase(); setInterval(() => { U.tick(); if (lt !== T() || ph !== U.phase()) { lt = T(); ph = U.phase(); U.look(); U.render(); } const f = U.ls('focus', null); if (f && f.until <= Date.now()) { U.applyFocus(); U.render(); } }, 20000);
     /* روابط الاختصارات والمشاركة وسيري: تفتح المدخل بالنص جاهزًا، والحفظ بضغطتك دائمًا */
     const q = new URLSearchParams(location.search), txt = [q.get('add'), q.get('title'), q.get('text'), q.get('url')].filter(Boolean).join(' ').slice(0, 2000), act = q.get('do');
-    if (txt || act) { history.replaceState(null, '', location.pathname + (q.has('swipetest') ? '?swipetest' : '')); const w = setInterval(() => { if (!S.ready && !S.mirror) return; clearInterval(w); if (act && U.K[act]) U.new(act); else U.omni('type', txt); }, 120); }
+    if (txt || act) { history.replaceState(null, '', location.pathname + (q.has('swipetest') ? '?swipetest' : '')); const w = setInterval(() => { if (!S.ready && !S.mirror) return; clearInterval(w); if (act && act.slice(0, 3) === 'go-' && U.V[act.slice(3)]) U.go(act.slice(3)); else if (act && U.K[act]) U.new(act); else U.omni('type', txt); }, 120); }
     D.addEventListener('visibilitychange', () => { if (!D.hidden) { U.look(); U.tick(); U.render(); } }); addEventListener('online', () => U.render()); addEventListener('offline', () => U.render()); let first = true; const r0 = U.render; U.render = f => { if (first && (S.ready || S.mirror)) { first = false; U.look(); } return r0(f); };
   };
 })();

@@ -298,3 +298,7 @@ pre.txt,.txt{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;margin:0}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01s!important;animation-delay:0s!important;transition-duration:.01s!important}}
 @supports not (color:color-mix(in srgb,red,blue)){#bar,#side,#dock{background:var(--sheet)!important}#top.scrolled{background:var(--bg)!important}}
 body.quiet #bar .bdg,body.quiet .app .bdg{display:none}body.sleep{filter:brightness(.62)}
+/* يمنع ظهور حد بين شريط الساعة والخلفية */
+#bg::after{content:"";position:absolute;inset:0 0 auto;height:calc(var(--st) + 110px);background:linear-gradient(var(--bg),transparent);pointer-events:none}
+.clamp4,.clamp6,.row.dua .tt{display:-webkit-box!important;-webkit-box-orient:vertical;-webkit-line-clamp:4;overflow:hidden}.clamp6{-webkit-line-clamp:6}.row.dua .tt{-webkit-line-clamp:2;line-height:1.9}
+.btn[aria-pressed=true]{color:var(--at,inherit);box-shadow:inset 0 0 0 1.5px currentColor}

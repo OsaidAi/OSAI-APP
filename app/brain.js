@@ -229,7 +229,7 @@
         var ev = onlyT ? [] : all.filter(function (x) { return x.kind === 'event' && inR(x); }).sort(O.byWhen), ts = onlyE ? [] : all.filter(function (x) { return x.kind === 'task' && inR(x); }).sort(O.byWhen), od = fromD === T && !onlyE ? O.dashboard(it, T).overdue.length : 0;
         if (onlyT && !per) ts = all.filter(function (x) { return x.kind === 'task' && x.status !== 'done'; }).sort(O.byWhen);
         var nm = q.next && fromD === T ? (q.k === 'week' ? 'الأيام السبعة القادمة' : 'الثلاثون يومًا القادمة') : onlyT && !per ? '' : q.name, S1 = [];
-        if (!onlyT) S1.push(ev.length ? count(ev.length, 'موعد واحد', 'موعدان', 'مواعيد') : 'لا مواعيد'); if (!onlyE) S1.push(ts.length ? count(ts.length, 'مهمة واحدة', 'مهمتان', 'مهام') : 'لا مهام مؤرخة');
+        if (!onlyT) S1.push(ev.length ? count(ev.length, 'موعد واحد', 'موعدان', 'مواعيد') : 'لا مواعيد'); if (!onlyE) S1.push(ts.length ? count(ts.length, 'مهمة واحدة', 'مهمتان', 'مهام') : 'لا مهام');
         var nxt = ev.filter(function (x) { return x.date > T || !x.time || !st.time || x.time >= st.time; })[0];
         return R((nm ? nm + ': ' : 'عندك ') + S1.join(' و') + '.' + (nxt ? '\nالأقرب: ' + nxt.title + '، ' + D(nxt.date) + (nxt.time ? ' ' + nxt.time : '') : '') + (od ? '\nوفيه ' + count(od, 'مهمة متأخرة', 'مهمتان متأخرتان', 'مهام متأخرة') + '.' : ''), ev.concat(ts), { tab: onlyT ? 'task' : 'event' });
       }

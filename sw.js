@@ -1,6 +1,6 @@
 /* OSAI: نسخة محفوظة تعمل بلا إنترنت. رقم النسخة في الروابط يمنع خلط ملفات نسختين. */
-const V='30',C='osai-v'+V,ST='osai-static-2';
-const JS=['core','logic','brain','plus','ui','store','items','svc','omni','v-day','v-life','v-work','v-info','app'].map(n=>'app/'+n+'.js?v='+V);
+const V='31',C='osai-v'+V,ST='osai-static-2';
+const JS=['core','duas','logic','brain','plus','ui','store','items','svc','push','omni','v-day','v-life','v-work','v-info','app'].map(n=>'app/'+n+'.js?v='+V);
 const APP=['./','app/app.css?v='+V,'manifest.webmanifest','icon-192.png'].concat(JS),FIX=['fonts/alx-ar.woff2','fonts/alx-la.woff2','fonts/plex-ar-400.woff2','fonts/plex-ar-600.woff2','fonts/plex-la-400.woff2','fonts/plex-la-600.woff2','bg/silk-d.webp','bg/silk-l.webp','bg/grain.png'];
 const put=(n,l)=>caches.open(n).then(c=>Promise.all(l.map(async u=>{if(n===ST&&await c.match(u))return;try{const r=await fetch(u,{cache:'no-store'});if(r.ok)await c.put(u,r)}catch(e){}})));
 /* لا نستبدل العامل القديم أثناء الاستخدام: التبديل وقت فتح الصفحة قد يعلّق الفتح. الصفحة تطلبه وهي مخفية */
@@ -21,4 +21,6 @@ if(r.mode==='navigate')e.waitUntil(clean());
 e.respondWith((async()=>{const c=await caches.open(C),nav=r.mode==='navigate',key=nav?'./':r,hit=await c.match(key);
 const net=fetch(nav?new Request(u.pathname,{cache:'no-store'}):r,nav?undefined:{cache:'no-store'}).then(n=>{if(n.ok)c.put(key,n.clone());return n});
 if(!hit)return net;return Promise.race([net.catch(()=>hit),new Promise(ok=>setTimeout(()=>ok(hit),1500))])})())});
-self.addEventListener('notificationclick',e=>{e.notification.close();e.waitUntil(self.clients.matchAll({type:'window'}).then(l=>l.length?l[0].focus():self.clients.openWindow('./')))});
+/* إشعار وصل والتطبيق مقفل. كل إشعار لازم يُعرض، وإلا أوقف النظام الاشتراك */
+self.addEventListener('push',e=>{let m={};try{m=e.data.json()}catch(x){}e.waitUntil(self.registration.showNotification(m.t||'OSAI',{body:m.b||'افتح التطبيق لتشوف التذكير',tag:m.g||undefined,icon:'icon-192.png',badge:'icon-192.png',dir:'rtl',lang:'ar',data:{v:/^[a-z]{2,12}$/.test(m.v||'')?m.v:'day'}}))});
+self.addEventListener('notificationclick',e=>{e.notification.close();const v=(e.notification.data||{}).v||'day';e.waitUntil(self.clients.matchAll({type:'window',includeUncontrolled:true}).then(l=>{l=l.filter(c=>!c.url.includes('/rattib/'));if(!l.length)return self.clients.openWindow('./?do=go-'+v);l[0].postMessage({go:v});return l[0].focus()}))});

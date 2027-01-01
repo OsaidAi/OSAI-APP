@@ -21,7 +21,7 @@
   /* ---------- التذكيرات والتطبيق مفتوح ---------- */
   U.notify = (t, b, tag) => { if (!('Notification' in window) || Notification.permission !== 'granted') return; try { navigator.serviceWorker.ready.then(r => r.showNotification(t, { body: b, tag, icon: 'icon-192.png', badge: 'icon-192.png', dir: 'rtl', lang: 'ar' })).catch(() => {}); } catch (e) {} };
   let last = Date.now();
-  U.tick = () => { if (!S.ready) return; const n = Date.now(), from = Math.max(last, n - 36e5); last = n; if (U.pref('mute') || U.quiet()) return; P.reminders(S.items, from, n, { event: U.pref('alarms', [1440, 60]) }).slice(0, 5).forEach(r => { const w = r.m > 0 ? 'بعد ' + P.span(r.m) : r.m < 0 ? 'مضى ' + P.span(-r.m) : 'الآن'; const b = w + (r.t ? ' · ' + U.time(r.t) : ''); U.notify(r.x.title, b, r.key); U.toast('⏰ ' + r.x.title + ' · ' + b, 'افتح', () => U.open(r.x)); }); };
+  U.tick = () => { if (!S.ready) return; const n = Date.now(), from = Math.max(last, n - 36e5); last = n; if (U.pref('mute') || U.quiet()) return; P.reminders(S.items, from, n, { event: U.pref('alarms', [1440, 60]) }).slice(0, 5).forEach(r => { const w = P.remWhen(r.m, r.t); const b = w + (r.t ? ' · ' + U.time(r.t) : ''); if (!U.pushOn()) U.notify(r.x.title, b, r.key); U.toast('⏰ ' + r.x.title + ' · ' + b, 'افتح', () => U.open(r.x)); }); };
 
   /* ---------- التركيز والنوم ---------- */
   U.quiet = () => { const f = U.ls('focus', null); return !!(f && f.until > Date.now()); };
