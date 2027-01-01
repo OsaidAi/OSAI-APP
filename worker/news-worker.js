@@ -22,9 +22,12 @@ export default {
     const okOrigin = ALLOWED_ORIGINS.includes(origin);
     const cors = { 'Access-Control-Allow-Origin': okOrigin ? origin : ALLOWED_ORIGINS[0], 'Vary': 'Origin' };
     if (req.method === 'OPTIONS') return new Response(null, { headers: { ...cors, 'Access-Control-Allow-Methods': 'GET' } });
-    const c = new URL(req.url).searchParams.get('c');
-    if (!c || !Object.prototype.hasOwnProperty.call(FEEDS, c)) return new Response('unknown feed', { status: 404, headers: cors });
-    const r = await fetch(FEEDS[c], { cf: { cacheTtl: 600, cacheEverything: true }, headers: { 'User-Agent': 'Mozilla/5.0 OSAI' } });
+    const u = new URL(req.url), c = u.searchParams.get('c');
+    // Own topic: a short Google News search, nothing else can be fetched.
+    const q = (u.searchParams.get('q') || '').replace(/[^\p{L}\p{N} .&+-]/gu, ' ').replace(/\s+/g, ' ').trim().slice(0, 60);
+    const feed = q.length > 1 ? gn(q) : c && Object.prototype.hasOwnProperty.call(FEEDS, c) ? FEEDS[c] : '';
+    if (!feed) return new Response('unknown feed', { status: 404, headers: cors });
+    const r = await fetch(feed, { cf: { cacheTtl: 600, cacheEverything: true }, headers: { 'User-Agent': 'Mozilla/5.0 OSAI' } });
     if (!r.ok) return new Response('upstream ' + r.status, { status: 502, headers: cors });
     return new Response(await r.text(), { headers: { ...cors, 'Content-Type': 'application/xml; charset=utf-8', 'Cache-Control': 'public, max-age=600' } });
   }

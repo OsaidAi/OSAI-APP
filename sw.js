@@ -1,17 +1,24 @@
-const C='osai-v11';
-/* ملفات التشغيل تُحفظ عند التثبيت ليعمل التطبيق بلا إنترنت من أول مرة بعد كل تحديث */
-const APP=['./','css/base.css?v=22','css/os.css?v=22'].concat(['core','logic','brain','sections','shell','app'].map(n=>'js/'+n+'.js?v=22'));
-self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil(caches.open(C).then(c=>Promise.all(APP.map(u=>fetch(u,{cache:'no-store'}).then(r=>r.ok&&c.put(u,r)).catch(()=>{})))));});
-self.addEventListener('activate',e=>e.waitUntil((async()=>{for(const k of await caches.keys())if(k.startsWith('osai-')&&k!==C)await caches.delete(k);await self.clients.claim();})()));
-/* المكتبات والخطوط: من النسخة المحفوظة فورًا، وتُحدَّث في الخلفية */
-const LIB=u=>(u.hostname==='www.gstatic.com'&&u.pathname.startsWith('/firebasejs/'))||u.hostname==='fonts.gstatic.com'||u.hostname==='fonts.googleapis.com';
-self.addEventListener('fetch',e=>{const r=e.request;if(r.method!=='GET')return;
-const u=new URL(r.url);
-if(LIB(u)){e.respondWith(caches.open(C).then(async c=>{const hit=await c.match(r);const net=fetch(r).then(res=>{if(res.ok||res.type==='opaque')c.put(r,res.clone());return res;}).catch(()=>hit);return hit||net;}));return;}
-if(u.origin!==location.origin)return;
-/* ملفات التطبيق: من الشبكة لتصل التحديثات، وإذا تأخرت الشبكة أكثر من ثانيتين تُعرض النسخة المحفوظة */
-e.respondWith((async()=>{const c=await caches.open(C);const hit=await c.match(r);
-const net=fetch(r,{cache:'no-store'}).then(res=>{if(res.ok){const cl=res.clone();c.put(r,cl);}return res;});
-if(!hit)return net.catch(()=>caches.match(r));
-const slow=new Promise(ok=>setTimeout(()=>ok(hit),2000));
-return Promise.race([net.catch(()=>hit),slow]);})());});
+/* OSAI: نسخة محفوظة تعمل بلا إنترنت. رقم النسخة في الروابط يمنع خلط ملفات نسختين. */
+const V='30',C='osai-v'+V,ST='osai-static-2';
+const JS=['core','logic','brain','plus','ui','store','items','svc','omni','v-day','v-life','v-work','v-info','app'].map(n=>'app/'+n+'.js?v='+V);
+const APP=['./','app/app.css?v='+V,'manifest.webmanifest','icon-192.png'].concat(JS),FIX=['fonts/alx-ar.woff2','fonts/alx-la.woff2','fonts/plex-ar-400.woff2','fonts/plex-ar-600.woff2','fonts/plex-la-400.woff2','fonts/plex-la-600.woff2','bg/silk-d.webp','bg/silk-l.webp','bg/grain.png'];
+const put=(n,l)=>caches.open(n).then(c=>Promise.all(l.map(async u=>{if(n===ST&&await c.match(u))return;try{const r=await fetch(u,{cache:'no-store'});if(r.ok)await c.put(u,r)}catch(e){}})));
+/* لا نستبدل العامل القديم أثناء الاستخدام: التبديل وقت فتح الصفحة قد يعلّق الفتح. الصفحة تطلبه وهي مخفية */
+self.addEventListener('install',e=>e.waitUntil(Promise.all([put(C,APP),put(ST,FIX)])));
+self.addEventListener('message',e=>{if(e.data==='skip')self.skipWaiting()});
+/* رتّب يستخدم بادئة أخرى فلا يُمس */
+const clean=async()=>{for(const k of await caches.keys())if(k.startsWith('osai-')&&k!==C&&k!==ST)await caches.delete(k)};
+/* التنظيف لا يؤخّر التفعيل: فتح الصفحة ينتظر انتهاء هذا الحدث */
+self.addEventListener('activate',e=>e.waitUntil(Promise.race([clean().catch(()=>{}),new Promise(ok=>setTimeout(ok,700))]).then(()=>self.clients.claim())));
+const lib=u=>u.hostname==='www.gstatic.com'&&u.pathname.startsWith('/firebasejs/');
+self.addEventListener('fetch',e=>{const r=e.request;if(r.method!=='GET')return;const u=new URL(r.url);
+if(lib(u)){e.respondWith(caches.open(ST).then(async c=>{const hit=await c.match(r);if(hit)return hit;const n=await fetch(r);if(n.ok||n.type==='opaque')c.put(r,n.clone());return n}));return}
+if(u.origin!==location.origin||u.pathname.includes('/rattib/'))return;
+const p=u.pathname;
+if(/\/(fonts|bg|lib)\//.test(p)||u.searchParams.get('v')===V){e.respondWith((async()=>{const hit=await caches.match(r);if(hit)return hit;const n=await fetch(r);if(n.ok){const c=await caches.open(/\/(fonts|bg|lib)\//.test(p)?ST:C);c.put(r,n.clone())}return n})());return}
+/* الصفحة: من الشبكة لتصل التحديثات، وإذا تأخرت ثانية ونصف أو انقطعت تُعرض النسخة المحفوظة */
+if(r.mode==='navigate')e.waitUntil(clean());
+e.respondWith((async()=>{const c=await caches.open(C),nav=r.mode==='navigate',key=nav?'./':r,hit=await c.match(key);
+const net=fetch(nav?new Request(u.pathname,{cache:'no-store'}):r,nav?undefined:{cache:'no-store'}).then(n=>{if(n.ok)c.put(key,n.clone());return n});
+if(!hit)return net;return Promise.race([net.catch(()=>hit),new Promise(ok=>setTimeout(()=>ok(hit),1500))])})())});
+self.addEventListener('notificationclick',e=>{e.notification.close();e.waitUntil(self.clients.matchAll({type:'window'}).then(l=>l.length?l[0].focus():self.clients.openWindow('./')))});
