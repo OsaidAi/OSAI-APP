@@ -26,13 +26,15 @@
     var steps = function (a) { return (Array.isArray(a) ? a : String(a || '').split('\n').map(function (l) { return { t: l }; })).filter(function (s) { return s && t(s.t, 200); }).slice(0, 50).map(function (s) { return { t: t(s.t, 200), done: !!s.done }; }); };
     var put = function (it, k, v) { if (v === null || v === undefined || v === '' || v === false || (Array.isArray(v) && !v.length)) delete it[k]; else it[k] = v; };
     var when = function (it, f) { put(it, 'repeat', inl(P.REPEATS, f.repeat) ? f.repeat : null); var r = mins(f.rem); if (r) it.rem = r; };
+    /* يُحفظ يوم الأساس للتكرار الشهري والسنوي إذا كان 29 أو 30 أو 31 */
+    var anchor = function (it, f) { var a = it.date && (it.repeat === 'monthly' || it.repeat === 'yearly') ? O.anchorDay({ date: it.date, dom: f.dom }) : 0; put(it, 'dom', a > 28 ? a : null); };
     var nut = function (it, f) { ['kcal', 'p', 'c', 'f'].forEach(function (k) { put(it, k, num(f[k], 20000)); }); };
     var EXTRA = {
-      task: function (it, f) { put(it, 'note', long(f.note, 4000)); put(it, 'steps', steps(f.steps)); put(it, 'important', f.important === true); put(it, 'who', t(f.who, 80)); put(it, 'off', f.off === true); when(it, f); put(it, 'hist', (Array.isArray(f.hist) ? f.hist : []).filter(okDate).slice(-200)); },
+      task: function (it, f) { put(it, 'note', long(f.note, 4000)); put(it, 'steps', steps(f.steps)); put(it, 'important', f.important === true); put(it, 'who', t(f.who, 80)); put(it, 'off', f.off === true); when(it, f); anchor(it, f); put(it, 'hist', (Array.isArray(f.hist) ? f.hist : []).filter(okDate).slice(-200)); },
       event: function (it, f) { put(it, 'end', it.time && okTime(f.end) && f.end > it.time ? f.end : null); put(it, 'place', t(f.place, 160)); put(it, 'etype', inl(P.ETYPES, f.etype) ? f.etype : null); put(it, 'who', t(f.who, 80)); put(it, 'note', long(f.note, 4000)); when(it, f); put(it, 'until', it.repeat && okDate(f.until) ? f.until : null); },
       expense: function (it, f) { put(it, 'method', t(f.method, 40)); put(it, 'note', long(f.note, 1000)); },
       income: function (it, f) { put(it, 'method', t(f.method, 40)); put(it, 'note', long(f.note, 1000)); },
-      bill: function (it, f) { put(it, 'note', long(f.note, 1000)); put(it, 'method', t(f.method, 40)); put(it, 'who', t(f.who, 80)); put(it, 'got', num(f.got, 1e9) || null); var r = mins(f.rem); if (r) it.rem = r; },
+      bill: function (it, f) { anchor(it, f); put(it, 'note', long(f.note, 1000)); put(it, 'method', t(f.method, 40)); put(it, 'who', t(f.who, 80)); put(it, 'got', num(f.got, 1e9) || null); var r = mins(f.rem); if (r) it.rem = r; },
       goal: function (it, f) { put(it, 'note', long(f.note, 2000)); },
       project: function (it, f) { put(it, 'arch', f.arch === true); put(it, 'aim', long(f.aim, 600)); put(it, 'log', (Array.isArray(f.log) ? f.log : []).filter(function (n) { return n && t(n.text, 1); }).slice(-100).map(function (n) { return { at: t(n.at, 40), text: String(n.text).trim().slice(0, 1000) }; })); put(it, 'assets', (Array.isArray(f.assets) ? f.assets : []).filter(function (a) { return a && t(a.n, 100); }).slice(0, 60).map(function (a) { return { n: t(a.n, 100), v: num(a.v, 1e9) }; })); },
       need: function (it, f) { put(it, 'state', inl(P.NSTATES, f.state) && f.state !== 'want' ? f.state : null); put(it, 'qty', t(f.qty, 40)); put(it, 'home', f.home === true); put(it, 'note', long(f.note, 1000)); },
@@ -62,6 +64,9 @@
     P.digits = function (text) {
       var w = String(text).split(/\s+/), n = w.map(N), out = [], i = 0, paid = /(?:^|\s)(?:صرفت|دفعت|سددت|استلمت|قبضت|حصلت|فاتوره|مصروف|دخل)(?:\s|$)/.test(n.join(' '));
       while (i < w.length) {
+        /* «2 الف»: الرقم موجود، فلا تُحوَّل «الف» وحدها إلى 1000 */
+        if (n[i] === 'الف' && /^\d[\d,.]*$/.test(n[i - 1] || '')) { out.push(w[i]); i++; continue; }
+        if (/^ب./.test(n[i]) && (WNUM[n[i].slice(1)] >= 20) && CUR.test(n[i + 1] || '')) { out.push('ب', String(WNUM[n[i].slice(1)])); i++; continue; }
         var j = i, sum = 0, cur = 0, last = 9999, k;
         for (; j < w.length; j++) {
           k = n[j]; if (j > i) { if (k.charAt(0) !== 'و') { if (/^(?:الف|الاف)$/.test(k) && cur) { sum += cur * 1000; cur = 0; last = 1000; continue; } break; } k = k.slice(1); }
@@ -102,7 +107,7 @@
             if (/^و./.test(k) && starts(k.slice(1))) { brk = true; tk = tok.replace(/^و/, ''); }
             else if (LINK.test(k) && starts(nx.replace(/^و(?=.{3,})/, ''))) { brk = true; tk = ''; }
             else if (cm && starts(k)) brk = true;
-            else if (exp && /\d/.test(cur.join(' ')) && /^و[\u0621-\u064a]{2,}/.test(k) && !/^(?:ونص|وربع|وثلث)$/.test(k) && w.slice(i + 1, i + 4).some(function (z) { return /\d/.test(z); })) { brk = true; tk = tok.replace(/^و/, ''); }
+            else if (exp && /\d/.test(cur.join(' ')) && /^و[\u0621-\u064a]{2,}/.test(k) && !/^(?:ونص|وربع|وثلث|واحد|واحده|وحده)$/.test(k) && w.slice(i + 1, i + 4).some(function (z) { return /\d/.test(z); })) { brk = true; tk = tok.replace(/^و/, ''); }
             else if (exp && ((/^و\d/.test(k) && !/^(?:نص|ربع)/.test(nx)) || (k === 'و' && /^\d/.test(nx)))) { brk = true; tk = k === 'و' ? '' : tok.replace(/^و/, ''); }
           }
           if (brk) { out.push(cur.join(' ')); cur = exp && /\d/.test(tk + w.slice(i + 1, i + 4).join('')) && !starts(k.replace(/^و/, '')) ? ['صرفت'] : []; }
@@ -168,11 +173,12 @@
       if (/^(?:شربت|اشربت)$/.test(K[a]) && /(?:^|\s)(?:ماء|مويه|ميه|مايه|الماء|المويه)(?=\s|$)/.test(rk.join(' '))) { var wn = { 'لتر': 1, 'لترين': 2, 'كوب': .25, 'كاس': .25, 'كاسه': .25, 'كوبايه': .25, 'كوبين': .5, 'كاستين': .5, 'كوبايتين': .5 }, hv = { 'نص': .5, 'نصف': .5, 'ربع': .25 }, n1 = /^\d+(?:\.\d+)?$/.test(rk[0]) ? +rk[0] : 0, u1 = n1 ? rk[1] : rk[0], v1 = 0; if (own(hv, rk[0]) && rk[1] === 'لتر') v1 = hv[rk[0]]; else if (n1 && /^لتر/.test(u1)) v1 = n1 + (rk[2] === 'ونص' ? .5 : 0); else if (n1 && /^(?:كوب|كاس|كوبا)/.test(u1)) v1 = n1 * .25; else if (n1 && /^(?:مل|ملي)$/.test(u1)) v1 = n1 / 1000; else if (own(wn, u1)) v1 = wn[u1] + (rk[1] === 'ونص' ? .5 : 0); if (v1) return { kind: 'health', metric: 'water', value: String(v1), date: today, title: 'الماء' }; }
       if (/^(?:اخذت|خذيت|اخدت|خدت|اكلت)$/.test(K[a]) && /^(?:ال)?(?:دواء|دوا|علاج|حبه|حبوب|فيتامين|فيتامينات|مكمل|كرياتين|اوميجا|برشامه)$/.test(rk[0] || '')) return { kind: 'health', metric: 'supplement', note: tidy(rest), date: today, title: 'مكمل أو دواء مسجَّل' };
       /* ديون: لي عند شخص، أو عليّ لشخص. تسجيل فقط */
-      var mn = /(?:^|\s)(\d[\d,]*)(?=\s|$)/.exec(K.join(' ')), who = function (l) { l = l.filter(function (x) { var k = KEY(x); return k && !/^[\d,]+$/.test(k) && !CUR.test(k); }); while (l.length > 1 && /^(?:من|ب|عند|مبلغ|قدره|دين|سلف|سلفه|لي|علي|مدين|مديون)$/.test(KEY(l[0]))) l.shift(); while (l.length > 1 && /^(?:من|ب|مبلغ|دين|سلف|سلفه|لي|مدين|امس|اليوم)$/.test(KEY(l[l.length - 1]))) l.pop(); return tidy(l).replace(/^لل(?=\S{3,})/, 'ال').replace(/^ل(?=[أ-ي]{3,})/, ''); }, nm, side = '';
+      var mn = /(?:^|\s)(\d[\d,]*)(?=\s|$)/.exec(K.join(' ')), who = function (l) { l = l.filter(function (x) { var k = KEY(x); return k && !/^[\d,]+$/.test(k) && !CUR.test(k) && !/^(?:الف|الاف)$/.test(k); }); while (l.length > 1 && /^(?:من|ب|عند|مبلغ|قدره|دين|سلف|سلفه|لي|علي|مدين|مديون)$/.test(KEY(l[0]))) l.shift(); while (l.length > 1 && /^(?:من|ب|مبلغ|دين|سلف|سلفه|لي|مدين|امس|اليوم)$/.test(KEY(l[l.length - 1]))) l.pop(); return tidy(l).replace(/^لل(?=\S{3,})/, 'ال').replace(/^ل(?=[أ-ي]{3,})/, ''); }, nm, side = '';
       if (mn) {
         if (/^(?:سلفت|اقرضت|دينت|سلفته)$/.test(K[a])) { side = 'owed'; nm = who(rest); } else if (/^(?:استلفت|تسلفت|اقترضت|استدنت|اتسلفت)$/.test(K[a])) { side = 'debt'; nm = who(rest); }
         else if (/(?:^|\s)مدين لي(?=\s|$)/.test(K.join(' ')) || (/^لي$/.test(K[a]) && /^(?:عند|علي|مبلغ|فلوس|دين)$/.test(rk[0] || '')) || (K[a] === 'عند' && K.indexOf('لي') > a)) { side = 'owed'; nm = who(W.slice(a)); } else if (/^(?:علي|عليا)$/.test(K[a]) && (/^دين$/.test(rk[0] || '') || rk.some(function (k) { return /^ل[^ي]/.test(k); }))) { side = 'debt'; nm = who(rest); } else if (/^(?:مدين|مديون)$/.test(K[a])) { side = 'debt'; nm = who(rest); }
-        if (side && nm) return { kind: 'bill', btype: side, title: P.debtTitle(side, nm), who: nm, amount: O.parseAmount(mn[1]), repeat: 'none' };
+        var pk = O.pickAmount(K.join(' '));
+        if (side && nm) return { kind: 'bill', btype: side, title: P.debtTitle(side, nm), who: nm, amount: pk && pk.amount || O.parseAmount(mn[1]), repeat: 'none' };
       }
       if (K[a] === 'صليت') {
         var ks = ''; if (!rk.length) return null;
@@ -200,8 +206,8 @@
     /* نوع واضح تنقصه معلومة: يُسأل عنها بدل أن يضيع في الوارد أو تُخترع */
     function missing(seg, today) {
       var W = seg.split(/\s+/), K = W.map(KEY), a = skip(K), f;
-      if (EVN.test(K[a])) { f = O.parseCommand('موعد ' + W.slice(K[a] === 'موعد' ? a + 1 : a).join(' ') + ' اليوم', today); return f && f.kind === 'event' ? { kind: 'event', title: f.title, time: f.time, amb: f.amb, miss: ['date'] } : { kind: 'event', title: tidy(W.slice(a)), miss: ['date'] }; }
-      if (BLN.test(K[a])) { var m = /(?:^|\s)(\d[\d,]*)(?=\s|$)/.exec(K.join(' ')), amt = m && O.parseAmount(m[1]), tt = tidy(W.slice(K[a] === 'التزام' ? a + 1 : a).filter(function (x) { return !/^[\d,]+$/.test(KEY(x)) && !CUR.test(KEY(x)); })); return { kind: 'bill', title: tt || 'التزام', amount: amt || undefined, repeat: 'none', btype: K[a] === 'اشتراك' ? 'subscription' : K[a] === 'قسط' ? 'installment' : '', miss: amt ? ['date'] : ['amount', 'date'] }; }
+      if (EVN.test(K[a])) { f = O.parseCommand('موعد ' + W.slice(K[a] === 'موعد' ? a + 1 : a).join(' ') + ' اليوم', today); return f && f.kind === 'event' ? { kind: 'event', title: f.title, time: f.time, end: f.end, amb: f.amb, miss: ['date'] } : { kind: 'event', title: tidy(W.slice(a)), miss: ['date'] }; }
+      if (BLN.test(K[a])) { var body = W.slice(K[a] === 'التزام' ? a + 1 : a).join(' '), pk = O.pickAmount(body), amt = pk && pk.amount, tt = tidy((amt ? pk.rest : body).split(' ').filter(function (x) { return !CUR.test(KEY(x)); })); return { kind: 'bill', title: tt || 'التزام', amount: amt || undefined, repeat: 'none', btype: K[a] === 'اشتراك' ? 'subscription' : K[a] === 'قسط' ? 'installment' : '', miss: amt ? ['date'] : ['amount', 'date'] }; }
       if (/^(?:صرفت|دفعت|اشتريت|سددت|مصروف)$/.test(K[a]) && W[a + 1] && !/\d/.test(K.join(' '))) return { kind: 'expense', title: tidy(W.slice(a + 1)).replace(/^(?:على|علي|في)\s+/, ''), date: today, miss: ['amount'] };
       return null;
     }
@@ -236,10 +242,12 @@
         var f = x || one(sg, today) || verb(sg, today);
         if (back && (!f || !(BACK.test(f.kind) || (f.kind === 'bill' && f.btype)))) { back = 0; sg = turn(future(s)); f = one(sg, today) || verb(sg, today); }
         if ((!f || f.kind === 'inbox') && !/^(?:فكره|ملاحظه|وارد)/.test(N(s))) { var ms = missing(rp ? rp.s : src, today) || planned(src, today); if (ms) { f = ms; if (rp && f.kind === 'bill') f.repeat = rp.r === 'yearly' ? 'yearly' : 'monthly'; else if (rp) { f.repeat = rp.r; if (rp.d) { f.date = rp.d; delete f.miss; } } } }
+        if (rp && f && f.miss && f.kind === 'bill') f.repeat = rp.r === 'yearly' ? 'yearly' : 'monthly';
         if (rp && f && f.kind === 'goal' && rp.r === 'daily') f.measure = 'habit'; else if (rp && !(f && f.miss)) { if (!f || f.kind === 'inbox') f = O.parseCommand('مهمة ' + sg, today); if (f && (f.kind === 'task' || f.kind === 'event' || (f.kind === 'bill' && (rp.r === 'monthly' || rp.r === 'yearly')))) f.repeat = rp.r; else if (!x) f = null; }
         if (rp && f && f.kind === 'task' && /\d/.test(rp.s) && /(?:^|\s)(?:اشتراك|قسط|ايجار)/.test(N(rp.s)) && (rp.r === 'monthly' || rp.r === 'yearly')) { var bf = O.parseCommand('التزام ' + sg, today); if (bf && bf.kind === 'bill') { f = bf; f.repeat = rp.r; f.btype = /قسط/.test(N(rp.s)) ? 'installment' : /اشتراك/.test(N(rp.s)) ? 'subscription' : ''; } }
         if (rp && f && f.kind === 'task' && /^(?:ادفع|اسدد)(?=\s)/.test(N(rp.s)) && /\d/.test(rp.s) && /^(?:monthly|yearly)$/.test(rp.r)) { var bp = O.parseCommand('التزام ' + rp.s.split(/\s+/).slice(1).join(' ') + ' اليوم', today); if (bp && bp.kind === 'bill' && bp.title) { f = bp; f.repeat = rp.r; } }
         if (f && f.kind === 'bill' && !f.miss && !/^(?:debt|owed)$/.test(f.btype) && (!f.date || (rp && !rp.d))) { delete f.date; f.miss = ['date']; }
+        if (f && f.kind === 'bill' && f.miss && !f.date && f.miss.indexOf('date') < 0 && !/^(?:debt|owed)$/.test(f.btype)) f.miss.push('date');
         if (!f && segs.length > 1) { f = O.parseCommand('مهمة ' + s, today); if (f && f.kind !== 'task') f = null; if (f) f.guess = true; }
         if (!f) return;
         if (f.kind === 'health' && /^\d+(?:\.\d+)?$/.test(String(f.value || '')) && /\d\s+\S+\s+و(?:نص|نصف|ربع)(?=\s|$)|\d\s+و(?:نص|نصف|ربع)(?=\s|$)/.test(N(s))) f.value = String(+f.value + (/وربع/.test(N(s)) ? .25 : .5));
@@ -258,13 +266,18 @@
       return list;
     };
     /* المستخدم حدد الفترة: تُضبط الساعة ويُزال نصها من العنوان */
-    P.settle = function (f, pm) { var a = f.amb; if (!a) return f; var h = +a.t.slice(0, 2) % 12 + (pm ? 12 : 0), o = Object.assign({}, f, { time: pad(h) + a.t.slice(2), title: t(f.title.replace(a.s, ' '), 500) || f.title }); delete o.amb; return o; };
+    P.settle = function (f, pm) {
+      var a = f.amb; if (!a) return f; var h = +a.t.slice(0, 2) % 12 + (pm ? 12 : 0), o = Object.assign({}, f, { time: pad(h) + a.t.slice(2), title: t(f.title.replace(a.s, ' '), 500) || f.title });
+      if (a.e && f.kind === 'task') o.title = f.title;
+      if (a.e && f.kind === 'event') { var from = h * 60 + +a.t.slice(3), to = (+a.e.slice(0, 2) % 12 + (pm ? 12 : 0)) * 60 + +a.e.slice(3); if (to <= from) to += 720; if (to < 1440) o.end = pad(Math.floor(to / 60)) + ':' + pad(to % 60); }
+      delete o.amb; return o;
+    };
 
     /* ---------- التكرار ---------- */
     P.occurs = function (x, d) {
       if (!x.date || d < x.date) return false; if (!x.repeat || x.repeat === 'none') return x.date === d; if (x.until && d > x.until) return false;
       if (x.repeat === 'daily') return true; if (x.repeat === 'weekly') return diff(x.date, d) % 7 === 0;
-      var last = new Date(Date.UTC(+d.slice(0, 4), +d.slice(5, 7), 0)).getUTCDate(), day = Math.min(+x.date.slice(8), last) === +d.slice(8);
+      var last = new Date(Date.UTC(+d.slice(0, 4), +d.slice(5, 7), 0)).getUTCDate(), day = Math.min(O.anchorDay(x), last) === +d.slice(8);
       return x.repeat === 'monthly' ? day : day && x.date.slice(5, 7) === d.slice(5, 7);
     };
     P.next = function (x, after) { for (var i = 1; i <= 400; i++) { var d = O.addDays(after, i); if (P.occurs(x, d)) return d; } return null; };
@@ -280,7 +293,7 @@
     P.base = function (id) { return String(id).split('~')[0]; };
     /* إنجاز مهمة: المتكررة تنتقل لموعدها التالي وتُسجَّل في سجلها، وغيرها تكتمل */
     P.finish = function (x, today) {
-      if (x.kind === 'task' && x.repeat && x.repeat !== 'none' && x.date) return { date: P.next(x, x.date > today ? x.date : O.addDays(today, 0)) || O.addDays(today, 1), hist: (x.hist || []).filter(function (d) { return d !== today; }).concat([today]).slice(-200), steps: (x.steps || []).map(function (s) { return { t: s.t, done: false }; }), status: 'new' };
+      if (x.kind === 'task' && x.repeat && x.repeat !== 'none' && x.date) return { dom: O.anchorDay(x) > 28 ? O.anchorDay(x) : undefined, date: P.next(x, x.date > today ? x.date : O.addDays(today, 0)) || O.addDays(today, 1), hist: (x.hist || []).filter(function (d) { return d !== today; }).concat([today]).slice(-200), steps: (x.steps || []).map(function (s) { return { t: s.t, done: false }; }), status: 'new' };
       return { status: 'done' };
     };
 

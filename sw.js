@@ -1,5 +1,5 @@
 /* OSAI: نسخة محفوظة تعمل بلا إنترنت. رقم النسخة في الروابط يمنع خلط ملفات نسختين. */
-const V='31',C='osai-v'+V,ST='osai-static-2';
+const V='32',C='osai-v'+V,ST='osai-static-2';
 const JS=['core','duas','logic','brain','plus','ui','store','items','svc','push','omni','v-day','v-life','v-work','v-info','app'].map(n=>'app/'+n+'.js?v='+V);
 const APP=['./','app/app.css?v='+V,'manifest.webmanifest','icon-192.png'].concat(JS),FIX=['fonts/alx-ar.woff2','fonts/alx-la.woff2','fonts/plex-ar-400.woff2','fonts/plex-ar-600.woff2','fonts/plex-la-400.woff2','fonts/plex-la-600.woff2','bg/silk-d.webp','bg/silk-l.webp','bg/grain.png'];
 const put=(n,l)=>caches.open(n).then(c=>Promise.all(l.map(async u=>{if(n===ST&&await c.match(u))return;try{const r=await fetch(u,{cache:'no-store'});if(r.ok)await c.put(u,r)}catch(e){}})));
