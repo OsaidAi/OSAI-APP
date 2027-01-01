@@ -45,10 +45,15 @@
     var n = parseFloat(s);
     return n > 0 && n <= 1e9 ? Math.round(n * 100) / 100 : null;
   }
-  function addMonths(s, n) {
+  function addMonths(s, n, day) {
     var p = s.split('-'), y = +p[0], m = +p[1] - 1 + n;
     y += Math.floor(m / 12); m = ((m % 12) + 12) % 12;
-    return y + '-' + pad(m + 1) + '-' + pad(Math.min(+p[2], new Date(y, m + 1, 0).getDate()));
+    return y + '-' + pad(m + 1) + '-' + pad(Math.min(day || +p[2], new Date(y, m + 1, 0).getDate()));
+  }
+  /* يوم الأساس للتكرار: «31» يبقى 31 بعد المرور على فبراير. يسقط إذا غيّر المستخدم التاريخ */
+  function anchorDay(x) {
+    var p = x.date.split('-'), d = +p[2], a = x.dom;
+    return a > 28 && a <= 31 && Math.min(a, new Date(+p[0], +p[1], 0).getDate()) === d ? a : d;
   }
   function cents(n) { return Math.round(n * 100); }
   function summary(items, month) {
@@ -76,12 +81,13 @@
   /* الدفع يسجّل مصروفًا ويرحّل الاستحقاق؛ الالتزام غير المتكرر يُغلق. لا تنفيذ لأي معاملة حقيقية. */
   function payBill(items, bill, newId, nowIso, today) {
     var tx = makeItem({ kind: 'expense', title: bill.title, amount: bill.amount, category: bill.category || 'التزامات', date: today }, newId, nowIso);
-    var next = Object.assign({}, bill, { updated: nowIso });
+    var next = Object.assign({}, bill, { updated: nowIso }), dom = bill.date ? anchorDay(bill) : 0;
+    if (dom > 28 && (bill.btype === 'installment' || bill.repeat === 'monthly' || bill.repeat === 'yearly')) next.dom = dom; else delete next.dom;
     if (bill.btype === 'installment' && bill.total) {
       next.paid = (bill.paid || 0) + 1;
-      if (next.paid >= bill.total) next.status = 'done'; else next.date = addMonths(bill.date, 1);
-    } else if (bill.repeat === 'monthly') next.date = addMonths(bill.date, 1);
-    else if (bill.repeat === 'yearly') next.date = addMonths(bill.date, 12);
+      if (next.paid >= bill.total) next.status = 'done'; else next.date = addMonths(bill.date, 1, dom);
+    } else if (bill.repeat === 'monthly') next.date = addMonths(bill.date, 1, dom);
+    else if (bill.repeat === 'yearly') next.date = addMonths(bill.date, 12, dom);
     else next.status = 'done';
     return [{ id: newId, before: null, after: tx }, { id: bill.id, before: bill, after: next }];
   }
@@ -553,6 +559,42 @@
     for (var i = 0; i < MONTHS.length; i++) if (MONTHS[i][1].some(function (x) { return normalize(x) === n; })) return MONTHS[i][0];
     return 0;
   }
+  /* أي رقم في الجملة هو المبلغ؟ العدد («3 كتب») غير السعر («ب 150»). إذا لم يتضح لا نخمّن. */
+  var NCUR = /^(?:جنيه|جنيها|جنيهات|ج|ريال|ريالا|ريالات|دولار|دولارات|درهم|egp|sar|usd|ر\.?س)$/i;
+  var NUNIT = /^(?:كيلو|كجم|جرام|جم|غرام|لتر|متر|امتار|طن|حبه|حبات|حبايه|علبه|علب|قطعه|قطع|كيس|اكياس|كرتونه|كراتين|دسته|زجاجه|زجاجات|ازازه|ازايز|رغيف|ارغفه|كوب|اكواب|كوبايه|طبق|اطباق|وجبه|وجبات|ساندوتش|ساندوتشات|كتاب|كتب|قلم|اقلام|كشكول|كشاكيل|قميص|قمصان|تيشيرت|تيشيرتات|بنطلون|بنطلونات|جزمه|جزم|حذاء|احذيه|تذكره|تذاكر|لمبه|لمبات|بطاريه|بطاريات|ساعه|ساعات|دقيقه|دقايق|يوم|ايام|ليله|ليالي|اسبوع|اسابيع|شهر|شهور|اشهر|سنه|سنين|سنوات|مره|مرات|شخص|اشخاص|افراد|نفر|انفار|عمال)$/;
+  var NMARK = /^(?:ب|بـ|بمبلغ|مبلغ|بسعر|سعره|سعرها|سعرهم|بقيمه|قيمته|قيمتها|قيمتهم|بثمن|بتمن|تمنه|تمنها|ثمنه|ثمنها)$/;
+  var NEACH = /(?:^| )(?:ل?كل (?:واحد|واحده|وحده|حبه|قطعه|شخص|فرد|عامل)|للشخص|للفرد|للعامل|الواحد|الواحده|الوحده|للواحد|للواحده|للوحده|للحبه|الحبه|للقطعه|القطعه|للكيلو|الكيلو|للتر|اللتر|للمتر|المتر)(?= |$)/;
+  function pickAmount(text) {
+    var W = String(text).trim().split(/\s+/), K = W.map(normalize), C = [], i;
+    for (i = 0; i < W.length; i++) {
+      var m = /^(ب\u0640?)?(\d[\d,]*(?:\.\d{1,2})?)(ج|جنيه|ريال)?$/.exec(W[i]); if (!m) continue;
+      var v = parseAmount(m[2]); if (!v) continue;
+      if (!m[1] && !m[3] && /^(?:الساعه|رقم|شارع)$/.test(K[i - 1] || '')) continue;
+      var from = i, to = i, next = K[i + 1] || '';
+      var big = /^(?:الف|الاف)$/.test(next); if (big) { v *= 1000; to = i + 1; if (/^و(?:نص|نصف)$/.test(K[to + 1] || '')) { v += 500; to++; } else if (K[to + 1] === 'وربع') { v += 250; to++; } next = K[to + 1] || ''; }
+      var frac = /^و(?:نص|نصف)$/.test(next) ? .5 : next === 'وربع' ? .25 : 0; if (!big && frac) { v += frac; to++; next = K[to + 1] || ''; }
+      var cur = !!m[3] || big || NCUR.test(next); if (NCUR.test(next)) { to++; }
+      var b = i - 1; if (/^(?:حوالي|تقريبا|حدود|بحدود)$/.test(K[b] || '')) b--;
+      var mark = !!m[1] || NMARK.test(K[b] || ''); if (!m[1] && mark) from = b;
+      C.push({ v: v, from: from, to: to, cur: cur, mark: mark, unit: !cur && !mark && NUNIT.test(next), each: NEACH.test(' ' + K.slice(Math.max(0, i - 3), i).join(' ') + ' ') || NEACH.test(' ' + K.slice(to + 1, to + 4).join(' ') + ' ') });
+    }
+    if (!C.length) return null;
+    var priced = C.filter(function (c) { return c.cur || c.mark; }), pick = null, value = 0;
+    if (priced.length === 1) pick = priced[0];
+    else if (priced.length > 1) { var withCur = priced.filter(function (c) { return c.cur; }); if (withCur.length === 1) pick = withCur[0]; }
+    else { var plain = C.filter(function (c) { return !c.unit; });
+      if (plain.length > 1) { var big2 = plain.filter(function (c) { return c.v >= 20 || c.to === W.length - 1; }); if (big2.length === 1 && big2[0].v >= 20 && plain.every(function (c) { return c === big2[0] || c.v <= 10; })) plain = big2; }
+      if (plain.length === 1) pick = plain[0]; else if (C.length === 1 && C[0].v >= 20) pick = C[0]; }
+    if (!pick) return { amount: null };
+    value = pick.v;
+    if (pick.each) {
+      /* سعر الوحدة × العدد: حساب مباشر من كلامك */
+      var q = C.filter(function (c) { return c !== pick; }); if (q.length > 1) return { amount: null };
+      if (q.length === 1) value = q[0].v * pick.v;
+      return { amount: parseAmount(value), rest: W.join(' ') };
+    }
+    return { amount: parseAmount(value), rest: W.slice(0, pick.from).concat(W.slice(pick.to + 1)).join(' ') };
+  }
   function parseCommand(text, today) {
     var s = normalize(text).length ? String(text).replace(/[\u064B-\u0652\u0670\u0640]/g, '').replace(/[٠-٩]/g, function (d) { return String(d.charCodeAt(0) - 0x0660); }).replace(/[۰-۹]/g, function (d) { return String(d.charCodeAt(0) - 0x06F0); }).replace(/[\u066B]/g, '.').replace(/\s+/g, ' ').trim() : '';
     if (!s) return null;
@@ -603,7 +645,7 @@
       else return null;
     }
     if (['اجتماع', 'فاتورة', 'راتب'].indexOf(kw) !== -1) rest = (kw + ' ' + rest).trim();
-    var date = '', time = '', amount = null, out = rest, t0 = today;
+    var date = '', time = '', end = '', amount = null, unsure = false, amb = null, out = rest, t0 = today;
     /* التاريخ */
     var dm = [
       [new RegExp('(?:^|\\s)' + A('بعد') + '\\s+(?:' + A('بكره') + '|' + A('غدا') + '|' + A('غد') + ')(?=\\s|$)'), function () { return addDays(t0, 2); }],
@@ -640,34 +682,56 @@
         m = new RegExp('(?:^|\\s)(?:' + A('يوم') + '\\s+)?' + A(WEEKDAYS[w][0]) + '(\\s+(?:' + A('القادم') + '|' + A('الجاي') + '))?(?=\\s|$)').exec(out);
         if (m) {
           var p = t0.split('-'), dow = new Date(+p[0], +p[1] - 1, +p[2], 12).getDay(), diff = (WEEKDAYS[w][1] - dow + 7) % 7; if (m[1] && !diff) diff = 7;
+          if (diff && /^(?:صرفت|دفعت|اشتريت|استلمت|حصلت)$/.test(kw)) diff -= 7;
           date = addDays(t0, diff); out = out.replace(m[0], ' ');
         }
       }
     }
     /* الوقت: يُحفظ فقط إذا لم يكن ملتبسًا بين الصباح والمساء */
     var PM = '(?:' + A('مساء') + '|' + A('مساءا') + '|' + A('عصرا') + '|' + A('العصر') + '|' + A('ليلا') + '|' + A('الليل') + '|' + A('المغرب') + '|م)', AM = '(?:' + A('صباحا') + '|' + A('الصبح') + '|' + A('الصباح') + '|' + A('فجرا') + '|' + A('الفجر') + '|ص)', NOON = '(?:' + A('ظهرا') + '|' + A('الظهر') + ')';
-    var tm = new RegExp('(?:^|\\s)(?:' + A('الساعه') + '\\s+)?(\\d{1,2})(?::(\\d{2}))?\\s*(' + PM + '|' + AM + '|' + NOON + ')?(?=\\s|$)').exec(out);
+    var ANY = PM + '|' + AM + '|' + NOON, money = kind === 'expense' || kind === 'income' || kind === 'bill';
+    var half = function (h) { return !h ? '' : new RegExp('^' + PM + '$').test(h) ? 'pm' : new RegExp('^' + AM + '$').test(h) ? 'am' : 'noon'; };
+    var to24 = function (h, k) { return k === 'pm' ? (h < 12 ? h + 12 : h) : k === 'am' ? (h === 12 ? 0 : h) : k === 'noon' ? (h < 11 ? h + 12 : h) : h; };
+    var hm = function (h, mi) { return pad(h) + ':' + pad(mi); };
+    var rg = null;
+    if (!money) {
+      /* «3 ونص العصر» ← «3:30 العصر» */
+      out = out.replace(new RegExp('(^|\\s)(\\d{1,2})\\s+و\\s?(نصف|نص|ربع|ثلث|تلت)(?=\\s+(?:' + ANY + ')(?=\\s|$))', 'g'), function (x, sp, h, q) { return sp + h + ':' + ({ 'نصف': '30', 'نص': '30', 'ربع': '15', 'ثلث': '20', 'تلت': '20' })[q]; });
+      /* «من 3 إلى 5 العصر»: بداية ونهاية */
+      rg = new RegExp('(?:^|\\s)(?:' + A('من') + '\\s+)?(?:' + A('الساعه') + '\\s+)?(\\d{1,2})(?::(\\d{2}))?(?:\\s*(' + ANY + '))?(?:\\s+(?:' + A('الي') + '|' + A('لحد') + '|' + A('لغايه') + '|' + A('حتي') + '|لـ|ل)\\s*|\\s*[-–]\\s*)(?:' + A('الساعه') + '\\s+)?(\\d{1,2})(?::(\\d{2}))?(?:\\s*(' + ANY + '))?(?=\\s|$)').exec(out);
+    }
+    var timeish = rg && (rg[3] || rg[6] || /:|الساع/.test(rg[0].replace(/[أإآ]/g, 'ا')) || (kind === 'event' && !NUNIT.test(normalize(out.slice(rg.index + rg[0].length).trim().split(' ')[0] || ''))));
+    if (timeish && +rg[1] <= 23 && +rg[4] <= 23 && +(rg[2] || 0) < 60 && +(rg[5] || 0) < 60) {
+      var h1 = +rg[1], m1 = +(rg[2] || 0), h2 = +rg[4], m2 = +(rg[5] || 0), k1 = half(rg[3]), k2 = half(rg[6]), s1 = null, s2 = null;
+      if (h1 > 12 || h2 > 12) { s1 = to24(h1, k1); s2 = to24(h2, k2); }
+      else if (k2) { s2 = to24(h2, k2); if (k1) s1 = to24(h1, k1); else { var c1 = [h1 % 12 + 12, h1 % 12].filter(function (c) { return c * 60 + m1 < s2 * 60 + m2; }); s1 = c1.length ? c1[0] : to24(h1, k2); } }
+      else if (k1) { s1 = to24(h1, k1); var c2 = [h2 % 12, h2 % 12 + 12].filter(function (c) { return c * 60 + m2 > s1 * 60 + m1; }); s2 = c2.length ? c2[0] : h2; }
+      if (s1 === null) amb = { t: hm(h1, m1), e: hm(h2, m2), s: rg[0].trim() };
+      else { time = hm(s1, m1); if (s2 * 60 + m2 > s1 * 60 + m1) end = hm(s2, m2); }
+      /* المهمة ما لها وقت نهاية، فيبقى المدى في عنوانها */
+      if (kind === 'event') out = out.replace(rg[0], ' ');
+    }
+    var tm = time || amb ? null : new RegExp('(?:^|\\s)(?:' + A('الساعه') + '\\s+)?(\\d{1,2})(?::(\\d{2}))?\\s*(' + ANY + ')?(?=\\s|$)').exec(out);
     if (tm && (/:/.test(tm[0]) || tm[3] || /الساع/.test(tm[0].replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه')))) {
       var h = +tm[1], mi = tm[2] ? +tm[2] : 0, hint = tm[3] || '', ok = mi < 60 && h <= 23;
       if (ok) {
         var kindHint = !hint ? '' : new RegExp('^' + PM + '$').test(hint) ? 'pm' : new RegExp('^' + AM + '$').test(hint) ? 'am' : 'noon';
         if (kindHint === 'pm') { if (h < 12) h += 12; } else if (kindHint === 'am') { if (h === 12) h = 0; } else if (kindHint === 'noon') { if (h < 11) h += 12; }
-        else if (h >= 1 && h <= 12) { ok = false; var amb = { t: pad(h) + ':' + pad(mi), s: tm[0].trim() }; }
+        else if (h >= 1 && h <= 12) { ok = false; amb = { t: pad(h) + ':' + pad(mi), s: tm[0].trim() }; }
         if (ok && h <= 23) { time = pad(h) + ':' + pad(mi); out = out.replace(tm[0], ' '); }
       }
     }
     /* المبلغ */
-    var money = kind === 'expense' || kind === 'income' || kind === 'bill';
     if (money) {
-      var am = /(?:^|\s)(\d[\d,]*(?:\.\d{1,2})?)(?=\s|$)/.exec(out);
-      if (am) { amount = parseAmount(am[1]); if (amount) out = out.replace(am[0], ' '); }
+      var pk = pickAmount(out);
+      if (pk) { if (pk.amount) { amount = pk.amount; out = pk.rest; } else unsure = true; }
       out = out.replace(new RegExp('(?:^|\\s)(?:' + A('ريال') + '|ر\\.?\\s?س|SAR|' + A('دولار') + '|' + A('جنيه') + ')(?=\\s|$)', 'g'), ' ');
     }
     out = out.replace(/(?:^|\s)ب[ـ]?(?=\s|$)/g, ' ');
     var title = out.replace(/\s+/g, ' ').replace(/^[\s:،,\-]+|[\s:،,\-]+$/g, '').replace(/^(?:في|على|ب)\s+(?=\S)/, '').trim();
     var res = { kind: kind, title: title };
     if (kind === 'event' && !date) return inferred ? null : { kind: 'inbox', title: String(text).trim() };
-    if (money && !amount) return inferred ? null : { kind: 'inbox', title: String(text).trim() };
+    if (money && !amount && !unsure) return inferred ? null : { kind: 'inbox', title: String(text).trim() };
     if (kind === 'task' && inferred && !title) return null;
     if (!title && kind === 'event') { title = kw; res.title = title; }
     if (!title) { if (money) title = { expense: 'مصروف', income: 'دخل', bill: 'التزام' }[kind]; else return { kind: 'inbox', title: String(text).trim() }; res.title = title; }
@@ -675,8 +739,9 @@
     if (amb && !time && (kind === 'task' || kind === 'event') && date) res.amb = amb;
     if (date && (kind === 'task' || kind === 'event' || kind === 'home' || money)) res.date = date;
     if (time && (kind === 'task' || kind === 'event') && date) res.time = time;
+    if (end && kind === 'event' && date) res.end = end;
     if (money) {
-      res.amount = amount;
+      if (amount) res.amount = amount; else res.miss = ['amount'];
       res.category = catOf(title);
       if (kind === 'expense' || kind === 'income') { if (!res.date) res.date = today; }
     }
@@ -749,7 +814,7 @@
     var enc = b64(body.replace(/\n/g, '\r\n')).replace(/.{76}/g, '$&\r\n');
     return b64url(h.join('\r\n') + '\r\n\r\n' + enc);
   }
-  var api = { STAGES: STAGES, JOBS: JOBS, COUNTRY_INFO: COUNTRY_INFO, jobMatch: jobMatch, jobLinks: jobLinks, draftRaw: draftRaw, validLink: validLink, longText: longText, tokens: tokens, parseCommand: parseCommand, MONEY: MONEY, parseAmount: parseAmount, addMonths: addMonths, summary: summary, budgetStatus: budgetStatus,
+  var api = { STAGES: STAGES, JOBS: JOBS, COUNTRY_INFO: COUNTRY_INFO, jobMatch: jobMatch, jobLinks: jobLinks, draftRaw: draftRaw, validLink: validLink, longText: longText, tokens: tokens, parseCommand: parseCommand, MONEY: MONEY, parseAmount: parseAmount, pickAmount: pickAmount, addMonths: addMonths, anchorDay: anchorDay, summary: summary, budgetStatus: budgetStatus,
     upcomingBills: upcomingBills, payBill: payBill, toCsv: toCsv, progress: progress, parents: parents, titleOf: titleOf, STATUSES: STATUSES, normalize: normalize, matches: matches, ymd: ymd, addDays: addDays,
     validDate: validDate, validTime: validTime, makeItem: makeItem, convert: convert, apply: apply,
     setExt: function (f) { EXTFN = f; }, normalize: normalize, byWhen: byWhen,

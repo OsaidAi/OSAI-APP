@@ -1,0 +1,26 @@
+const L=require('./lib.js'),assert=require('assert');
+(async()=>{
+ const posts=[];let mode='ok';
+ const net=async r=>{const q=r.request();if(!/push=1/.test(q.url()))return r.abort();if(mode==='old')return r.fulfill({status:404,body:'unknown feed',headers:{'Access-Control-Allow-Origin':'*'}});let j={v:31,key:'BK'.padEnd(87,'A'),beat:Date.now()};if(q.method()==='POST'){const b=JSON.parse(q.postData());posts.push(b);j={ok:1,n:(b.list||[]).length,key:j.key,hi:201}}return r.fulfill({status:200,contentType:'application/json',headers:{'Access-Control-Allow-Origin':'*'},body:JSON.stringify(j)})};
+ const init=()=>{let s=null;const reg={waiting:null,showNotification(){return Promise.resolve()},pushManager:{getSubscription:async()=>s,subscribe:async o=>(s={options:o,toJSON:()=>({endpoint:'https://web.push.apple.com/x',keys:{p256dh:'a',auth:'b'}}),unsubscribe:async()=>{s=null}})}};
+  Object.defineProperty(navigator,'serviceWorker',{value:{ready:Promise.resolve(reg),controller:null,register:async()=>({addEventListener(){},update:async()=>{}}),addEventListener(){}}});window.PushManager=function(){};let p='default';window.Notification={get permission(){return p},requestPermission:async()=>(p='granted')}};
+ const items=L.seed();const {b,p,errs}=await L.open({items,net,init,ls:{'osai:newsurl':'https://x.workers.dev'}});
+ const shot=async()=>{};
+ const go=(v,a)=>p.evaluate(([v,a])=>{OS.go(v,a)},[v,a]).then(()=>p.waitForTimeout(600));
+ await shot('home');
+ await go('insp');await shot('insp');assert.equal(await p.locator('.row.dua').count(),50);
+ await p.fill('#duaq','الكسل');assert.equal(await p.locator('.row.dua:visible').count(),3);await p.fill('#duaq','');
+ await p.evaluate(()=>{OS.dua(17)});await p.waitForTimeout(500);await shot('dua');
+ await p.click('text=للمفضلة');await p.click('text=ثبّته كل يوم');await p.waitForTimeout(200);assert.equal(await p.evaluate(()=>OS.inspire(OS.today()).d),17);await p.click('text=التالي');await p.waitForTimeout(200);assert(/19 من 50/.test(await p.innerText('dialog[open]')));
+ await p.evaluate(()=>{OS.sheets.slice().forEach(s=>s.close(1));OS.setPref('duapin',undefined)});
+ const own=await p.evaluate(()=>{const s=new Set();for(let i=0;i<60;i++)s.add(OS.inspire(OSAI.addDays(OS.today(),i)).t);return s.size});assert.equal(own,51);
+ await go('settings','notify');await shot('off');
+ mode='old';await p.click('#pushgo');await p.waitForTimeout(700);assert(/قديم/.test(await p.innerText('#toast')));assert.equal(await p.evaluate(()=>OS.pushOn()),false);
+ mode='ok';await p.click('#pushgo');await p.waitForTimeout(900);await shot('on');assert(await p.evaluate(()=>OS.pushOn()));assert(posts[0].hi===1&&posts[0].list.length>3);console.log(posts[0].list.slice(0,6).map(x=>new Date(x[0]).toLocaleString('en-GB',{timeZone:'Africa/Cairo'})+' | '+x.slice(1).join(' | ')));
+ await p.evaluate(()=>{OS.setPref('pushpray',['f']);OS.setPref('duaat','07:00');OS.add({kind:'task',title:'كلم السباك',date:OSAI.addDays(OS.today(),1),time:'17:00'})});await p.waitForTimeout(5200);const z=posts[posts.length-1].list;
+ assert(z.some(x=>x[1]==='كلم السباك'));const f=z.filter(x=>x[1]==='حان وقت الفجر');assert(f.length>=13);console.log(new Date(f[0][0]).toLocaleString('en-GB',{timeZone:'Africa/Cairo'}),f[0][2],'|',z.find(x=>x[4]==='insp')[2].slice(0,60));
+ const n=posts.length;await p.evaluate(()=>OS.render(1));await p.waitForTimeout(4600);assert.equal(posts.length,n,'no resend');
+ await p.evaluate(()=>OS.setPref('pushhide',true));await p.waitForTimeout(4600);assert(!JSON.stringify(posts[posts.length-1].list).includes('السباك'));
+ await p.evaluate(()=>OS.pushOff());assert.equal(posts[posts.length-1].op,'off');
+ const e=await L.open({browser:b,items:{}});
+ console.log('errs',errs,e.errs);await b.close();console.log('push ok')})().catch(e=>{console.error(e);process.exit(1)});

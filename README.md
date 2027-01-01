@@ -5,7 +5,7 @@
 - البنية وقواعد العمل: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
 - مراجعة المتطلبات: [docs/REQUIREMENTS.md](docs/REQUIREMENTS.md)
 - الحالة وما ينقص: [docs/PROJECT_STATE.md](docs/PROJECT_STATE.md)
-- الاختبارات: `node --test`
+- الاختبارات: `npm ci` ثم `npm test` (المنطق) و`npm run test:ui` (الواجهة)
 
 الخطوط Alexandria وIBM Plex Sans Arabic برخصة SIL OFL، ونصها في مجلد `fonts/`.
 

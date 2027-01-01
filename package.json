@@ -1,0 +1,14 @@
+{
+  "name": "osai-app",
+  "private": true,
+  "description": "OSAI: tests only. The app itself has no build step.",
+  "scripts": {
+    "test": "node --test tests/*.test.js",
+    "test:ui": "node tests/run-ui.js"
+  },
+  "devDependencies": {
+    "adhan": "4.4.6",
+    "http_ece": "1.2.3",
+    "playwright": "1.63.0"
+  }
+}

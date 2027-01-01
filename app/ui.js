@@ -1,7 +1,7 @@
 /* OSAI ui: أدوات الواجهة. كل نص يكتبه المستخدم يدخل بالخاصية u كنص خام، فلا يُفسَّر كـ HTML أبدًا. */
 (function () {
   'use strict';
-  const D = document, U = window.OS = { ver: '3.1', V: {}, X: {} }, O = window.OSAI, P = window.OSAI3;
+  const D = document, U = window.OS = { ver: '3.2', V: {}, X: {} }, O = window.OSAI, P = window.OSAI3;
   U.$ = id => D.getElementById(id);
   U.lang = (() => { try { return localStorage.getItem('osai:lang') || 'ar'; } catch (e) { return 'ar'; } })();
   /* الترجمة: النص العربي هو المفتاح. {0} {1} لأجزاء متغيرة */
